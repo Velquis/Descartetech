@@ -4,11 +4,11 @@
 
 Este projeto utiliza a convenção Conventional Commits para manter o histórico de alterações organizado e padronizado.
 
-### Formato
+### Formato:
 
 `tipo: descrição curta da alteração`
 
-### Tipos permitidos
+### Tipos permitidos:
 
 - `new`: nova funcionalidade.
 - `fix`: correção de erros.
@@ -18,7 +18,7 @@ Este projeto utiliza a convenção Conventional Commits para manter o histórico
 - `test`: criação ou alteração de testes.
 - `tarefa`: tarefas de manutenção e configuração.
 
-### Regras
+### Regras:
 
 - Escrever as mensagens em português.
 - Usar descrições curtas e objetivas.

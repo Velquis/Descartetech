@@ -1,96 +1,79 @@
-
 import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { RowDataPacket } from 'mysql2';
+import { pool } from '../config/database';
 
-const usuarios: any[] = [];
+type Role = 'client' | 'coop' | 'partner';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'descartetech_secret';
+const ROLE_TABLE: Record<Role, { table: string; idColumn: string }> = {
+  client: { table: 'cliente', idColumn: 'cpf' },
+  coop: { table: 'cooperativa', idColumn: 'cnpj' },
+  partner: { table: 'ponto_coleta', idColumn: 'cnpj' },
+};
 
-export const register = async (req: Request, res: Response) => {
-  try {
-    const { nome, email, senha } = req.body;
+const JWT_SECRET = process.env.JWT_SECRET;
 
-    if (!nome || !email || !senha) {
-      return res.status(400).json({
-        mensagem: 'Preencha todos os campos.'
-      });
-    }
-
-    const usuarioExiste = usuarios.find(
-      usuario => usuario.email === email
-    );
-
-    if (usuarioExiste) {
-      return res.status(409).json({
-        mensagem: 'Este email já está cadastrado.'
-      });
-    }
-
-    const senhaHash = await bcrypt.hash(senha, 10);
-
-    const novoUsuario = {
-      id: usuarios.length + 1,
-      nome,
-      email,
-      senha: senhaHash
-    };
-
-    usuarios.push(novoUsuario);
-
-    return res.status(201).json({
-      mensagem: 'Usuário cadastrado com sucesso!'
-    });
-
-  } catch (error) {
-    return res.status(500).json({
-      mensagem: 'Erro ao cadastrar usuário.'
-    });
-  }
+export const register = async (_req: Request, res: Response) => {
+  return res.status(501).json({
+    message: 'O cadastro ainda precisa dos dados obrigatórios do banco. Por enquanto, use um usuário previamente inserido no SQL para testar o login.',
+  });
 };
 
 export const login = async (req: Request, res: Response) => {
   try {
-    const { email, senha } = req.body;
+    const { email, password, role } = req.body as {
+      email?: string;
+      password?: string;
+      role?: Role;
+    };
 
-    if (!email || !senha) {
-      return res.status(400).json({
-        mensagem: 'Informe email e senha.'
-      });
+    if (!email || !password || !role) {
+      return res.status(400).json({ message: 'Informe e-mail, senha e tipo de conta.' });
     }
 
-    const usuario = usuarios.find(
-      usuario => usuario.email === email
+    if (!Object.prototype.hasOwnProperty.call(ROLE_TABLE, role)) {
+      return res.status(400).json({ message: 'Tipo de conta inválido.' });
+    }
+
+    if (!JWT_SECRET) {
+      console.error('JWT_SECRET não foi configurado no arquivo .env.');
+      return res.status(500).json({ message: 'Configuração de autenticação incompleta no servidor.' });
+    }
+
+    const config = ROLE_TABLE[role];
+    const [rows] = await pool.execute<RowDataPacket[]>(
+      `SELECT ${config.idColumn} AS id, nome AS fullName, email, senha
+       FROM ${config.table}
+       WHERE email = ?
+       LIMIT 1`,
+      [email.trim().toLowerCase()],
     );
 
-    if (!usuario) {
-      return res.status(401).json({
-        mensagem: 'Email ou senha inválidos.'
-      });
+    const account = rows[0];
+    if (!account) {
+      return res.status(401).json({ message: 'E-mail ou senha inválidos.' });
     }
 
-    const senhaValida = await bcrypt.compare(senha, usuario.senha);
-
-    if (!senhaValida) {
-      return res.status(401).json({
-        mensagem: 'Email ou senha inválidos.'
-      });
+    const passwordMatches = await bcrypt.compare(password, account.senha);
+    if (!passwordMatches) {
+      return res.status(401).json({ message: 'E-mail ou senha inválidos.' });
     }
 
+    const user = {
+      fullName: account.fullName,
+      email: account.email,
+      role,
+    };
     const token = jwt.sign(
-      { id: usuario.id, email: usuario.email },
+      { sub: String(account.id), email: account.email, role },
       JWT_SECRET,
-      { expiresIn: '1d' }
+      { expiresIn: '1d' },
     );
 
-    return res.status(200).json({
-      mensagem: 'Login realizado com sucesso!',
-      token
-    });
-
+    return res.status(200).json({ message: 'Login realizado com sucesso.', user, token });
   } catch (error) {
-    return res.status(500).json({
-      mensagem: 'Erro ao realizar login.'
-    });
+    console.error('Erro no login:', error);
+    return res.status(500).json({ message: 'Não foi possível realizar o login. Verifique a conexão com o banco de dados.' });
   }
 };

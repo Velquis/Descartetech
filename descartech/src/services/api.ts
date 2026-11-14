@@ -18,7 +18,7 @@ const wait = (ms = 450) => new Promise<void>((r) => setTimeout(r, ms));
 
 function errMsg(e: unknown, fallback: string) {
   if (axios.isAxiosError(e)) {
-    const m = (e.response?.data as { message?: string } | undefined)?.message;
+    const response = e.response?.data as { message?: string; mensagem?: string } | undefined;\n    const m = response?.message ?? response?.mensagem;
     if (m) return m;
     if (!e.response) return 'Sem conexão com o servidor. Tente novamente.';
   }

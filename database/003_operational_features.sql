@@ -32,6 +32,15 @@ CREATE TABLE IF NOT EXISTS ponto_material (
     REFERENCES ponto_coleta (cnpj) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+CREATE TABLE IF NOT EXISTS ponto_material_total (
+  fk_pontoColeta_cnpj CHAR(14) NOT NULL,
+  material VARCHAR(80) NOT NULL,
+  peso_kg DECIMAL(10, 2) NOT NULL DEFAULT 0,
+  PRIMARY KEY (fk_pontoColeta_cnpj, material),
+  CONSTRAINT fk_material_total_ponto FOREIGN KEY (fk_pontoColeta_cnpj)
+    REFERENCES ponto_coleta (cnpj) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 CREATE TABLE IF NOT EXISTS ponto_oferta (
   id INT NOT NULL AUTO_INCREMENT,
   fk_pontoColeta_cnpj CHAR(14) NOT NULL,

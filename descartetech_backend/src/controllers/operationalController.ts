@@ -183,6 +183,12 @@ export const updatePartnerPoint = async (req: Request, res: Response) => {
     if (!Number.isFinite(capacity) || capacity <= 0) return res.status(400).json({ message: 'Informe uma capacidade válida.' });
     const match = String(openingHours || '').match(/^(\d{2}:\d{2})\s*[–-]\s*(\d{2}:\d{2})$/);
     if (!Array.isArray(items) || !Array.isArray(restricted)) return res.status(400).json({ message: 'Informe os materiais aceitos e restritos.' });
+    if (offer && (
+      !Number.isInteger(Number(offer.discount)) || Number(offer.discount) < 1 || Number(offer.discount) > 100 ||
+      !Number.isInteger(Number(offer.quantity)) || Number(offer.quantity) < 1 ||
+      !Number.isInteger(Number(offer.validityDays)) || Number(offer.validityDays) < 1 ||
+      !/^[A-Z0-9]{1,12}$/i.test(String(offer.code || ''))
+    )) return res.status(400).json({ message: 'Confira desconto, código, validade e quantidade do cupom.' });
     await connection.beginTransaction();
     const [pointRows] = await connection.execute<RowDataPacket[]>(
       'SELECT capacidade_total, capacidade_restante FROM ponto_coleta WHERE cnpj = ? FOR UPDATE',

@@ -159,6 +159,9 @@ export const register = async (req: Request, res: Response) => {
         [cnpjNormalizado, nomeNormalizado, emailNormalizado, senhaHash, ...addressValues],
       );
       accountId = cnpjNormalizado;
+      if (role === 'partner') {
+        await pool.execute('INSERT IGNORE INTO ponto_app (fk_pontoColeta_cnpj) VALUES (?)', [cnpjNormalizado]);
+      }
     }
 
     const user = {

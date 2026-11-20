@@ -60,6 +60,10 @@ async function serializePoint(row: RowDataPacket) {
     'SELECT material, aceito, peso_kg FROM ponto_material WHERE fk_pontoColeta_cnpj = ?',
     [row.cnpj],
   );
+  const [totals] = await pool.execute<RowDataPacket[]>(
+    'SELECT material, peso_kg FROM ponto_material_total WHERE fk_pontoColeta_cnpj = ?',
+    [row.cnpj],
+  );
   const [offers] = await pool.execute<RowDataPacket[]>(
     'SELECT desconto, categoria, codigo, validade_dias, quantidade FROM ponto_oferta WHERE fk_pontoColeta_cnpj = ? AND ativo = 1 LIMIT 1',
     [row.cnpj],
@@ -86,7 +90,7 @@ async function serializePoint(row: RowDataPacket) {
     'Cabos/Fios': 0,
     'Pequenos Eletrônicos': 0,
   };
-  materials.forEach((m) => {
+  totals.forEach((m) => {
     if (m.material in byMaterial) byMaterial[m.material as MaterialName] = Number(m.peso_kg || 0);
   });
   return {
@@ -239,6 +243,20 @@ export const createDisposal = async (req: Request, res: Response) => {
     if (weight <= 0) return res.status(400).json({ message: 'Os equipamentos selecionados são inválidos.' });
     const point = await pointById(pointId);
     if (!point) return res.status(404).json({ message: 'Ecoponto não encontrado.' });
+    const [materialRows] = await pool.execute<RowDataPacket[]>(
+      'SELECT material, aceito FROM ponto_material WHERE fk_pontoColeta_cnpj = ?',
+      [point.cnpj],
+    );
+    const accepted = materialRows.filter((m) => Number(m.aceito) === 1).map((m) => String(m.material).toLowerCase());
+    const restricted = materialRows.filter((m) => Number(m.aceito) === 0).map((m) => String(m.material).toLowerCase());
+    const acceptsAll = accepted.some((m) => m.includes('todos'));
+    const allowed = items.every((label) => {
+      const keywords = EQUIPMENT[label]?.keywords || [];
+      const rejected = restricted.some((m) => keywords.some((k) => m.includes(k)));
+      const included = acceptsAll || accepted.some((m) => keywords.some((k) => m.includes(k)));
+      return !rejected && included;
+    });
+    if (!allowed) return res.status(400).json({ message: 'Este ecoponto não aceita um ou mais equipamentos selecionados.' });
     const remaining = Number(point.capacidade_restante || 0);
     if (weight > remaining) return res.status(409).json({ message: 'Este ecoponto não possui capacidade suficiente.' });
     const token = randomBytes(32).toString('hex');

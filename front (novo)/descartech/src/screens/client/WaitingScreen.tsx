@@ -20,11 +20,29 @@ export default function WaitingScreen({ token, onDone, onBack }: { token: string
     const d = setInterval(() => setDots((v) => (v + 1) % 4), 600);
     let alive = true;
     
-    Promise.all([confirmDisposal(token), new Promise((r) => setTimeout(r, 4000))]).then(([res]) => {
-      if (!alive) return;
-      if (res.ok) onDone();
-      else setError(res.message);
-    });
+    const startedAt = Date.now();
+    const poll = async () => {
+      try {
+        const res = await confirmDisposal(token);
+        if (!alive) return;
+        if (res.ok) {
+          onDone();
+          return;
+        }
+        if (!res.pending) {
+          setError(res.message);
+          return;
+        }
+        if (Date.now() - startedAt >= 120000) {
+          setError('A validação ainda não foi concluída. Peça ao atendente para ler o QR Code novamente.');
+          return;
+        }
+        setTimeout(poll, 2000);
+      } catch {
+        if (alive) setError('Não foi possível consultar a validação. Verifique sua conexão e tente novamente.');
+      }
+    };
+    void poll();
     return () => {
       alive = false;
       loop.stop();

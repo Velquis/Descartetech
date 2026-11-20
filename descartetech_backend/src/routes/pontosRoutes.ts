@@ -1,13 +1,8 @@
-
 import { Router } from 'express';
+import { listPoints } from '../controllers/operationalController';
 
 const router = Router();
 
-router.get('/', (req, res) => {
-  return res.status(200).json({
-    mensagem: 'Pontos de coleta carregados com sucesso!',
-    pontos: []
-  });
-});
+router.get('/', listPoints);
 
 export default router;

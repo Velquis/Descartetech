@@ -219,11 +219,11 @@ export async function createDisposal(pointId: number, items: string[]): Promise<
   }
 }
 
-export async function confirmDisposal(token: string): Promise<{ ok: boolean; message: string }> {
+export async function confirmDisposal(token: string): Promise<{ ok: boolean; pending?: boolean; message: string }> {
   if (MOCK) return store.confirmDisposal(token);
   try {
     const { data } = await http.post('/disposals/confirm', { token });
-    return { ok: !!data.ok, message: data.message ?? 'Descarte confirmado.' };
+    return { ok: !!data.ok, pending: !!data.pending, message: data.message ?? 'Descarte confirmado.' };
   } catch (e) {
     return { ok: false, message: errMsg(e, 'Não foi possível confirmar o descarte.') };
   }

@@ -3,9 +3,12 @@
 ## Banco de dados
 
 1. Inicie o MySQL pelo XAMPP.
-2. Importe o arquivo SQL original do projeto no phpMyAdmin. O banco esperado é `descartetech`.
+2. O banco esperado é `descartetech`.
 3. Execute `database/001_expand_password_columns.sql` para comportar os hashes bcrypt.
 4. Execute `database/002_add_street_to_account_tables.sql` para adicionar a rua e ampliar o número do endereço. A migração não apaga registros; os novos campos começam como NULL para contas antigas.
+5. Execute `database/003_operational_features.sql` para criar as tabelas operacionais do frontend novo. Ela adiciona estruturas de apoio para ecopontos, materiais, coordenadas, QR Codes, descartes, cupons e alertas, sem apagar as tabelas ou registros existentes.
+
+As migrações são incrementais. Não importe novamente o dump original sobre um banco que já contém dados, pois o dump contém instruções de remoção e recriação de tabelas. Faça um backup antes de executar qualquer migração.
 
 ## Backend
 
@@ -40,6 +43,6 @@ Novos cadastros exigem telefone, endereço completo e, para cooperativa/parceiro
 
 A edição de perfil usa `GET /api/me` e `PATCH /api/me`. O upload de foto continua disponível para contas cliente.
 
-## Limites da integração atual
+## Integração operacional
 
-As telas novas de mapa, carteira, operação, gestão de ecoponto, coleta e cupons dependem de endpoints e tabelas operacionais que ainda não existem no backend deste repositório. A API de pontos atual é apenas um retorno vazio. Essas funções precisam de uma modelagem e migração próprias antes de serem conectadas ao MySQL; os dados antigos não serão substituídos por dados fictícios.
+O frontend novo contém telas de mapa, carteira, QR Code, gestão de ecoponto e coleta. A integração dessas telas requer endpoints persistentes e ajustes de contrato entre frontend e backend. As tabelas operacionais adicionais estão sendo preparadas na migração 003; os dados antigos não serão substituídos por dados fictícios.

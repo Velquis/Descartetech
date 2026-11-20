@@ -5,6 +5,7 @@ import authRoutes from './routes/authRoutes';
 import meRoutes from './routes/meRoutes';
 import pontosRoutes from './routes/pontosRoutes';
 import descartesRoutes from './routes/descartesRoutes';
+import operationalRoutes from './routes/operationalRoutes';
 import { errorMiddleware } from './middlewares/errorMiddleware';
 import { verifyDatabaseConnection } from './config/database';
 
@@ -19,6 +20,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/me', meRoutes);
 app.use('/api/pontos', pontosRoutes);
 app.use('/api/descartes', descartesRoutes);
+app.use('/api', operationalRoutes);
 app.use(errorMiddleware);
 
 const PORT = Number(process.env.PORT || 3000);

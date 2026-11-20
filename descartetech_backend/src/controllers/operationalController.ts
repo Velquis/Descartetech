@@ -79,6 +79,13 @@ async function serializePoint(row: RowDataPacket) {
      FROM descarte_registro WHERE fk_pontoColeta_cnpj = ?`,
     [row.cnpj],
   );
+  const [collectionRows] = await pool.execute<RowDataPacket[]>(
+    `SELECT r.placa, r.periodo, co.nome AS coopName, r.hora AS scheduledAt
+     FROM retirada_agenda r JOIN cooperativa co ON co.cnpj = r.fk_cooperativa_cnpj
+     WHERE r.fk_pontoColeta_cnpj = ? AND r.status IN ('Agendada', 'Confirmada')
+     ORDER BY r.hora DESC LIMIT 1`,
+    [row.cnpj],
+  );
   const [couponStats] = await pool.execute<RowDataPacket[]>(
     `SELECT COUNT(*) AS issued, SUM(status = 'Usado') AS used
      FROM cupom_app WHERE fk_pontoColeta_cnpj = ?`,
@@ -120,6 +127,12 @@ async function serializePoint(row: RowDataPacket) {
     } : undefined,
     couponsIssued: Number(couponStats[0]?.issued || 0),
     couponsUsed: Number(couponStats[0]?.used || 0),
+    collection: collectionRows[0] ? {
+      plate: collectionRows[0].placa,
+      period: collectionRows[0].periodo,
+      coopName: collectionRows[0].coopName,
+      scheduledAt: new Date(collectionRows[0].scheduledAt).getTime(),
+    } : undefined,
   };
 }
 

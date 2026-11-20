@@ -378,9 +378,9 @@ export const confirmDisposal = async (req: Request, res: Response) => {
     );
     const row = rows[0];
     if (!row) return res.status(404).json({ ok: false, message: 'Código não encontrado.' });
-    if (row.status === 'Validado') return res.status(200).json({ ok: true, message: 'Descarte já confirmado.' });
-    if (new Date(row.expira_em).getTime() < Date.now()) return res.status(410).json({ ok: false, message: 'Código expirado.' });
-    return res.status(200).json({ ok: false, message: 'Aguardando validação do atendente.' });
+    if (row.status === 'Validado') return res.status(200).json({ ok: true, pending: false, message: 'Descarte confirmado.' });
+    if (new Date(row.expira_em).getTime() < Date.now()) return res.status(410).json({ ok: false, pending: false, message: 'Código expirado.' });
+    return res.status(200).json({ ok: false, pending: true, message: 'Aguardando validação do atendente.' });
   } catch (error) {
     console.error('Erro ao consultar descarte:', error);
     return res.status(500).json({ ok: false, message: 'Não foi possível consultar o descarte.' });

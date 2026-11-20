@@ -30,7 +30,6 @@ export default function AuthScreen({ onLogin }: { onLogin: (user: AppUser, token
   const [pending, setPending] = useState(false);
   const [photo, setPhoto] = useState<string | undefined>();
 
-  
   async function pickPhoto() {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.6 });
     if (!r.canceled) setPhoto(r.assets[0].uri);
@@ -45,7 +44,6 @@ export default function AuthScreen({ onLogin }: { onLogin: (user: AppUser, token
   async function submit() {
     setMessage('');
 
-    
     if (mode === 'forgot') {
       if (!isEmailValid(email)) return setMessage('Informe o e-mail cadastrado.');
       setPending(true);
@@ -59,7 +57,7 @@ export default function AuthScreen({ onLogin }: { onLogin: (user: AppUser, token
     if (!isEmailValid(email)) return setMessage('Informe um e-mail válido.');
     if (mode === 'signup') {
       if (fullName.trim().length < 3) return setMessage('Informe seu nome completo.');
-      if (tab === 'client' && !isPhoneValid(phone)) return setMessage('Informe um telefone válido com DDD.');
+      if (!isPhoneValid(phone)) return setMessage('Informe um telefone válido com DDD.');
       if (tab !== 'client' && onlyDigits(cnpj).length !== 14) return setMessage('O CNPJ deve ter 14 dígitos.');
       if (password.length < 8) return setMessage('A senha deve ter no mínimo 8 caracteres.');
       const addressError = validateAddress(address);
@@ -69,7 +67,7 @@ export default function AuthScreen({ onLogin }: { onLogin: (user: AppUser, token
     }
 
     setPending(true);
-    const phoneDigits = tab === 'client' ? onlyDigits(phone) : undefined;
+    const phoneDigits = mode === 'signup' ? onlyDigits(phone) : undefined;
     const res =
       mode === 'signup'
         ? await signUp({
@@ -104,7 +102,6 @@ export default function AuthScreen({ onLogin }: { onLogin: (user: AppUser, token
       setMessage('Informe o CNPJ antes de continuar com o Google.');
       return;
     }
-    
     setMessage('Login com Google será habilitado quando o back-end estiver pronto.');
   }
 
@@ -170,7 +167,7 @@ export default function AuthScreen({ onLogin }: { onLogin: (user: AppUser, token
               <Field label="CNPJ (14 dígitos)" value={cnpj} onChangeText={(t) => setCnpj(onlyDigits(t).slice(0, 14))} keyboardType="number-pad" />
             )}
             <Field label="E-mail" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" />
-            {mode === 'signup' && tab === 'client' && (
+            {mode === 'signup' && (
               <Field label="Telefone com DDD" value={phone} onChangeText={(t) => setPhone(formatPhone(t))} keyboardType="phone-pad" autoComplete="tel" maxLength={15} />
             )}
             {!isForgot && (

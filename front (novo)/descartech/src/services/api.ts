@@ -3,7 +3,6 @@ import { Address, AppUser, Disposal, PickupAlert, Point, PointSettings, Role, Wa
 import { geocodeCity } from './geocode';
 import * as store from './store';
 
-
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL;
 const MOCK = !BASE_URL;
 
@@ -14,7 +13,6 @@ export function setAuthToken(token?: string) {
   else delete http.defaults.headers.common.Authorization;
 }
 
-// Quem está logado (só o modo de teste usa; com o back-end real a identidade vem do token)
 let sessionEmail = '';
 export function setSessionUser(email?: string) {
   sessionEmail = email ?? '';
@@ -24,7 +22,8 @@ const wait = (ms = 450) => new Promise<void>((r) => setTimeout(r, ms));
 
 function errMsg(e: unknown, fallback: string) {
   if (axios.isAxiosError(e)) {
-    const m = (e.response?.data as { message?: string } | undefined)?.message;
+    const m = (e.response?.data as { message?: string; mensagem?: string } | undefined)?.message
+      ?? (e.response?.data as { mensagem?: string } | undefined)?.mensagem;
     if (m) return m;
     if (!e.response) return 'Sem conexão com o servidor. Tente novamente.';
   }
@@ -34,10 +33,40 @@ function errMsg(e: unknown, fallback: string) {
 type Ok = { ok: true };
 type Fail = { ok: false; message: string };
 
-
 export type AuthResult = { ok: true; user: AppUser; token?: string } | Fail;
 
-const toUser = (a: store.Account): AppUser => ({ role: a.role, email: a.email, fullName: a.fullName, phone: a.phone, address: a.address, photoUri: a.photoUri });
+const toUser = (a: store.Account): AppUser => ({
+  role: a.role,
+  email: a.email,
+  fullName: a.fullName,
+  phone: a.phone,
+  address: a.address,
+  photoUri: a.photoUri,
+});
+
+async function uploadProfilePhoto(photoUri: string): Promise<string> {
+  const formData = new FormData();
+  const extension = photoUri.split('?')[0].split('.').pop()?.toLowerCase() || 'jpg';
+  const mimeTypes: Record<string, string> = {
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    png: 'image/png',
+    webp: 'image/webp',
+  };
+
+  formData.append('photo', {
+    uri: photoUri,
+    name: `profile.${extension}`,
+    type: mimeTypes[extension] || 'image/jpeg',
+  } as any);
+
+  const { data } = await http.post('/auth/profile/photo', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+
+  const serverUrl = BASE_URL!.replace(/\/api\/?$/, '');
+  return `${serverUrl}${data.photoUri}`;
+}
 
 export async function signIn(p: { email: string; password: string; role: Role }): Promise<AuthResult> {
   if (MOCK) {
@@ -64,33 +93,40 @@ export async function signUp(p: {
   phone?: string;
   address?: Address;
 }): Promise<AuthResult> {
-  
   const { photoUri, ...body } = p;
+
   if (MOCK) {
     await wait();
-    // Parceiro cadastrado vira um ecoponto no mapa: descobre as coordenadas pelo endereço
     let coords: { lat: number; lng: number } | null = null;
     if (p.role === 'partner' && p.address) {
       const a = p.address;
       try {
-        const g = (await geocodeCity(`${a.street}, ${a.number}, ${a.neighborhood}, ${a.city} - ${a.state}`)) ?? (await geocodeCity(`${a.city} - ${a.state}`));
+        const g = (await geocodeCity(`${a.street}, ${a.number}, ${a.neighborhood}, ${a.city} - ${a.state}`))
+          ?? (await geocodeCity(`${a.city} - ${a.state}`));
         if (g) coords = { lat: g.coords.latitude, lng: g.coords.longitude };
       } catch {
-        
       }
     }
     const r = store.createAccount({ ...p, coords });
     if (!r.ok) return r;
     return { ok: true, user: toUser(r.account) };
   }
+
   try {
     const { data } = await http.post('/auth/register', body);
-    return { ok: true, user: data.user as AppUser, token: data.token };
+    let user = data.user as AppUser;
+    if (photoUri && p.role === 'client' && data.token) {
+      try {
+        user = { ...user, photoUri: await uploadProfilePhoto(photoUri) };
+      } catch (error) {
+        console.error('Erro ao enviar foto de perfil:', error);
+      }
+    }
+    return { ok: true, user, token: data.token };
   } catch (e) {
     return { ok: false, message: errMsg(e, 'Não foi possível concluir o cadastro.') };
   }
 }
-
 
 export async function requestPasswordReset(p: { email: string; role: Role }): Promise<Ok | Fail> {
   if (MOCK) {
@@ -105,12 +141,10 @@ export async function requestPasswordReset(p: { email: string; role: Role }): Pr
   }
 }
 
-
 export async function updateProfile(
   current: AppUser,
   changes: { email: string; phone: string; address: Address; photoUri?: string },
 ): Promise<{ ok: true; user: AppUser } | Fail> {
-  const { photoUri, ...body } = changes; // a foto é simulada: fica no aparelho (upload virá com o back-end)
   if (MOCK) {
     await wait();
     const r = store.updateAccountContact(current.email, changes);
@@ -118,14 +152,19 @@ export async function updateProfile(
     setSessionUser(r.account.email);
     return { ok: true, user: toUser(r.account) };
   }
+
   try {
+    const { photoUri, ...body } = changes;
     const { data } = await http.patch('/me', body);
-    return { ok: true, user: { ...current, ...(data?.user ?? {}), email: body.email, phone: body.phone, address: body.address, photoUri } };
+    let user = { ...current, ...(data?.user ?? {}) } as AppUser;
+    if (photoUri && photoUri !== current.photoUri && current.role === 'client') {
+      user = { ...user, photoUri: await uploadProfilePhoto(photoUri) };
+    }
+    return { ok: true, user };
   } catch (e) {
     return { ok: false, message: errMsg(e, 'Não foi possível salvar as alterações.') };
   }
 }
-
 
 export async function deleteAccount(): Promise<Ok | Fail> {
   if (MOCK) {
@@ -140,20 +179,17 @@ export async function deleteAccount(): Promise<Ok | Fail> {
   }
 }
 
-
 export async function getPoints(): Promise<Point[]> {
   if (MOCK) return store.listPoints();
-  const { data } = await http.get<Point[]>('/points');
-  return data;
+  const { data } = await http.get('/pontos');
+  return Array.isArray(data) ? data : data.pontos ?? [];
 }
-
 
 export async function getMyPoint(): Promise<Point | null> {
   if (MOCK) return store.pointOfPartner(sessionEmail);
   const { data } = await http.get<Point>('/partner/point');
   return data;
 }
-
 
 export async function savePointSettings(pointId: number, s: PointSettings): Promise<Ok | Fail> {
   if (MOCK) {
@@ -167,7 +203,6 @@ export async function savePointSettings(pointId: number, s: PointSettings): Prom
     return { ok: false, message: errMsg(e, 'Não foi possível salvar as configurações.') };
   }
 }
-
 
 export async function createDisposal(pointId: number, items: string[]): Promise<Disposal> {
   if (MOCK) {
@@ -184,7 +219,6 @@ export async function createDisposal(pointId: number, items: string[]): Promise<
   }
 }
 
-
 export async function confirmDisposal(token: string): Promise<{ ok: boolean; message: string }> {
   if (MOCK) return store.confirmDisposal(token);
   try {
@@ -195,7 +229,6 @@ export async function confirmDisposal(token: string): Promise<{ ok: boolean; mes
   }
 }
 
-
 export async function validateQr(token: string): Promise<{ ok: boolean; message: string }> {
   if (MOCK) {
     await wait(300);
@@ -203,7 +236,7 @@ export async function validateQr(token: string): Promise<{ ok: boolean; message:
   }
   try {
     const { data } = await http.post('/disposals/validate', { token });
-    return { ok: !!data.ok, message: data.message ?? 'Descarte validado.' };
+    return { ok: !!data.ok, message: data.message ?? 'QR Code inválido ou expirado.' };
   } catch (e) {
     return { ok: false, message: errMsg(e, 'QR Code inválido ou expirado.') };
   }
@@ -224,7 +257,6 @@ export async function redeemCoupon(couponId: number): Promise<{ ok: boolean }> {
     return { ok: false };
   }
 }
-
 
 export async function requestPartnerPickup(): Promise<Ok | Fail> {
   if (MOCK) {
@@ -259,7 +291,6 @@ export async function requestCollection(p: { pointId: number; plate: string; per
   }
 }
 
-/** A cooperativa retirou o material: zera o volume do ecoponto. */
 export async function completeCollection(pointId: number): Promise<Ok | Fail> {
   if (MOCK) return store.completeCollection(pointId);
   try {

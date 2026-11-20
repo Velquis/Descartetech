@@ -3,8 +3,9 @@
 ## Banco de dados
 
 1. Inicie o MySQL pelo XAMPP.
-2. Importe o arquivo SQL do projeto no phpMyAdmin. O banco esperado é `descartetech`.
-3. Execute `database/001_expand_password_columns.sql` no phpMyAdmin. O backend usa bcrypt e os hashes precisam de mais de 20 caracteres.
+2. Importe o arquivo SQL original do projeto no phpMyAdmin. O banco esperado é `descartetech`.
+3. Execute `database/001_expand_password_columns.sql` para comportar os hashes bcrypt.
+4. Execute `database/002_add_street_to_account_tables.sql` para adicionar a rua e ampliar o número do endereço. A migração não apaga registros; os novos campos começam como NULL para contas antigas.
 
 ## Backend
 
@@ -17,25 +18,28 @@ Dentro de `descartetech_backend`:
 
 O servidor só inicia depois de confirmar a conexão com o banco. A API fica em `http://localhost:3000`.
 
-## Frontend
+## Frontend novo
 
-Dentro de `descartech`:
+Dentro de `front (novo)/descartech`:
 
 1. Copie `.env.example` para `.env`.
-2. Para executar no navegador do mesmo computador, mantenha `EXPO_PUBLIC_API_URL=http://localhost:3000/api`.
-3. Execute o projeto Expo novamente para carregar a variável de ambiente.
+2. No computador que executa o backend, mantenha `EXPO_PUBLIC_API_URL=http://localhost:3000/api`.
+3. Em um celular físico, use o IPv4 local do computador no lugar de `localhost`.
+4. Execute `npm install` e `npx expo start --clear`.
 
-Em celular físico, use o IPv4 local do computador no lugar de `localhost` e mantenha computador e celular na mesma rede.
+O frontend anterior permanece na pasta `descartech`.
 
-## Login
+## Autenticação e perfil
 
-O endpoint `POST /api/auth/login` consulta:
-- `client` → tabela `cliente`
-- `coop` → tabela `cooperativa`
-- `partner` → tabela `ponto_coleta`
+O cadastro e login usam as tabelas existentes:
+- `client` → `cliente`
+- `coop` → `cooperativa`
+- `partner` → `ponto_coleta`
 
-O login compara a senha com um hash bcrypt armazenado na coluna `senha`. Como o banco foi informado como vazio, nenhum login poderá ser bem-sucedido até existir um usuário cadastrado com senha em bcrypt.
+Novos cadastros exigem telefone, endereço completo e, para cooperativa/parceiro, CNPJ. Os campos de endereço existentes são reutilizados; a coluna `rua` é adicionada pela migração 002. Registros antigos não são removidos nem preenchidos automaticamente.
 
-## Limitação atual
+A edição de perfil usa `GET /api/me` e `PATCH /api/me`. O upload de foto continua disponível para contas cliente.
 
-O endpoint de cadastro responde temporariamente com HTTP 501. O formulário atual do aplicativo não coleta todos os campos obrigatórios das tabelas do SQL; não seria correto gravar cadastros incompletos ou inventar valores para CPF, endereço, telefone, capacidade e horários. A próxima etapa é adequar os formulários por perfil e implementar os INSERTs correspondentes.
+## Limites da integração atual
+
+As telas novas de mapa, carteira, operação, gestão de ecoponto, coleta e cupons dependem de endpoints e tabelas operacionais que ainda não existem no backend deste repositório. A API de pontos atual é apenas um retorno vazio. Essas funções precisam de uma modelagem e migração próprias antes de serem conectadas ao MySQL; os dados antigos não serão substituídos por dados fictícios.

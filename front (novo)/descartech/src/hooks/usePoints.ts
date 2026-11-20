@@ -19,7 +19,8 @@ export function usePoints() {
         const key = `${point.id}:${point.address}:${point.city}`;
         if (!coordinates.current.has(key)) {
           try {
-            const result = await geocodeCity(`${point.address}, ${point.city}`);
+            const result = (await geocodeCity(`${point.address}, ${point.city}`))
+              ?? (await geocodeCity(point.city));
             coordinates.current.set(key, result ? {
               lat: result.coords.latitude,
               lng: result.coords.longitude,

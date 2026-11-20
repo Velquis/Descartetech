@@ -52,6 +52,7 @@ CREATE TABLE IF NOT EXISTS ponto_oferta (
 CREATE TABLE IF NOT EXISTS descarte_solicitacao (
   id INT NOT NULL AUTO_INCREMENT,
   token CHAR(64) NOT NULL,
+  codigo_alternativo CHAR(6) NOT NULL,
   fk_cliente_id INT NOT NULL,
   fk_pontoColeta_cnpj CHAR(14) NOT NULL,
   itens JSON NOT NULL,
@@ -62,6 +63,7 @@ CREATE TABLE IF NOT EXISTS descarte_solicitacao (
   validado_em DATETIME DEFAULT NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uk_solicitacao_token (token),
+  UNIQUE KEY uk_solicitacao_codigo (codigo_alternativo),
   KEY idx_solicitacao_cliente (fk_cliente_id),
   KEY idx_solicitacao_ponto (fk_pontoColeta_cnpj),
   KEY idx_solicitacao_status (status),

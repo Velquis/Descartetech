@@ -6,9 +6,9 @@
 2. O banco esperado é `descartetech`.
 3. Execute `database/001_expand_password_columns.sql` para comportar os hashes bcrypt.
 4. Execute `database/002_add_street_to_account_tables.sql` para adicionar a rua e ampliar o número do endereço. A migração não apaga registros; os novos campos começam como NULL para contas antigas.
-5. A migração `database/003_operational_features.sql` prepara tabelas adicionais para as funcionalidades operacionais do frontend novo. Aguarde a conclusão da implementação dos endpoints antes de executá-la no banco usado pela aplicação.
+5. Execute `database/003_operational_features.sql` para criar as tabelas operacionais do frontend novo. Ela adiciona estruturas de apoio para ecopontos, materiais, coordenadas, QR Codes, descartes, cupons e alertas, sem apagar as tabelas ou registros existentes.
 
-As migrações são incrementais. Não importe novamente o dump original sobre um banco que já contém dados, pois o dump contém instruções de remoção e recriação de tabelas.
+As migrações são incrementais. Não importe novamente o dump original sobre um banco que já contém dados, pois o dump contém instruções de remoção e recriação de tabelas. Faça um backup antes de executar qualquer migração.
 
 ## Backend
 

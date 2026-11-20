@@ -189,11 +189,12 @@ export const updatePartnerPoint = async (req: Request, res: Response) => {
     if (open && close) {
       await connection.execute('UPDATE ponto_coleta SET hora_abre = ?, hora_fecha = ? WHERE cnpj = ?', [open, close, user.sub]);
     }
-    await connection.execute('DELETE FROM ponto_material WHERE fk_pontoColeta_cnpj = ?', [user.sub]);
+    await connection.execute('UPDATE ponto_material SET aceito = 0 WHERE fk_pontoColeta_cnpj = ?', [user.sub]);
     for (const material of [...items.map((x: string) => ({ name: x, accepted: 1 })), ...restricted.map((x: string) => ({ name: x, accepted: 0 }))]) {
       const name = String(material.name).trim().slice(0, 100);
       if (name) await connection.execute(
-        'INSERT INTO ponto_material (fk_pontoColeta_cnpj, material, aceito) VALUES (?, ?, ?)',
+        `INSERT INTO ponto_material (fk_pontoColeta_cnpj, material, aceito) VALUES (?, ?, ?)
+         ON DUPLICATE KEY UPDATE aceito = VALUES(aceito)`,
         [user.sub, name, material.accepted],
       );
     }
@@ -492,7 +493,6 @@ export const createCollection = async (req: Request, res: Response) => {
     const point = await pointById(pointId);
     if (!point) return res.status(404).json({ ok: false, message: 'Ecoponto não encontrado.' });
     const now = new Date();
-    const date = now.toISOString().slice(0, 10);
     const time = period === 'morning' ? '09:00:00' : '14:00:00';
     await pool.execute(
       `INSERT INTO retirada_agenda (validade, data, hora, status, fk_pontoColeta_cnpj, fk_cooperativa_cnpj, placa, periodo)

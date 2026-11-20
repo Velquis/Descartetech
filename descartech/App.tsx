@@ -29,11 +29,13 @@ export default function App() {
     });
   }, []);
 
-  async function handleLogin(u: AppUser, token?: string) {
-    setAuthToken(token);
-    setUser(u);
-    await saveSession({ user: u, token });
-  }
+async function handleLogin(u: AppUser, token?: string) {
+  console.log('USUÁRIO LOGADO:', u);
+
+  setAuthToken(token);
+  setUser(u);
+  await saveSession({ user: u, token });
+}
 
   async function handleLogout() {
     setAuthToken(undefined);

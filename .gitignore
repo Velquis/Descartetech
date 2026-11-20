@@ -1,0 +1,9 @@
+# Ambiente
+.env
+.env.*
+
+# Uploads de usuários
+descartetech_backend/upload/
+
+# Dependências
+node_modules/

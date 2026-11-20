@@ -109,7 +109,7 @@ async function serializePoint(row: RowDataPacket) {
     items,
     restricted,
     distance: '—',
-    rating: 5,
+    rating: 0,
     lat: row.latitude == null ? undefined : Number(row.latitude),
     lng: row.longitude == null ? undefined : Number(row.longitude),
     capacityKg,

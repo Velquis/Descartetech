@@ -18,7 +18,8 @@ const wait = (ms = 450) => new Promise<void>((r) => setTimeout(r, ms));
 
 function errMsg(e: unknown, fallback: string) {
   if (axios.isAxiosError(e)) {
-    const response = e.response?.data as { message?: string; mensagem?: string } | undefined;\n    const m = response?.message ?? response?.mensagem;
+const response = e.response?.data as { message?: string; mensagem?: string } | undefined;
+const m = response?.message ?? response?.mensagem;
     if (m) return m;
     if (!e.response) return 'Sem conexão com o servidor. Tente novamente.';
   }
@@ -42,6 +43,38 @@ export async function signIn(p: { email: string; password: string; role: Role })
   }
 }
 
+async function uploadProfilePhoto(photoUri: string, token: string): Promise<string> {
+  const formData = new FormData();
+
+  const extension = photoUri.split('?')[0].split('.').pop()?.toLowerCase() || 'jpg';
+
+  const mimeTypes: Record<string, string> = {
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    png: 'image/png',
+    webp: 'image/webp',
+  };
+
+  formData.append('photo', {
+    uri: photoUri,
+    name: `profile.${extension}`,
+    type: mimeTypes[extension] || 'image/jpeg',
+  } as any);
+
+  const { data } = await http.post('/auth/profile/photo', formData, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+
+  const serverUrl = BASE_URL!.replace(/\/api\/?$/, '');
+
+  return `${serverUrl}${data.photoUri}`;
+}
+
+
+
 export async function signUp(p: {
   fullName: string;
   cnpj?: string;
@@ -50,19 +83,53 @@ export async function signUp(p: {
   role: Role;
   photoUri?: string;
 }): Promise<AuthResult> {
-  
   const { photoUri, ...body } = p;
+
   if (MOCK) {
     await wait();
-    return { ok: true, user: { role: p.role, email: p.email, fullName: p.fullName, photoUri } };
+    return {
+      ok: true,
+      user: {
+        role: p.role,
+        email: p.email,
+        fullName: p.fullName,
+        photoUri,
+      },
+    };
   }
+
   try {
     const { data } = await http.post('/auth/register', body);
-    return { ok: true, user: data.user as AppUser, token: data.token };
+
+    let user = data.user as AppUser;
+    
+console.log('DEBUG FOTO:', {
+  role: p.role,
+  photoSelecionada: !!photoUri,
+  tokenRecebido: !!data.token,
+});
+    if (photoUri && p.role === 'client' && data.token) {
+      try {
+        const savedPhotoUri = await uploadProfilePhoto(photoUri, data.token);
+        user = { ...user, photoUri: savedPhotoUri };
+      } catch (photoError) {
+        console.error('Erro ao enviar foto de perfil:', photoError);
+      }
+    }
+
+    return {
+      ok: true,
+      user,
+      token: data.token,
+    };
   } catch (e) {
-    return { ok: false, message: errMsg(e, 'Não foi possível concluir o cadastro.') };
+    return {
+      ok: false,
+      message: errMsg(e, 'Não foi possível concluir o cadastro.'),
+    };
   }
 }
+
 
 export async function getPoints(): Promise<Point[]> {
   if (MOCK) return POINTS;

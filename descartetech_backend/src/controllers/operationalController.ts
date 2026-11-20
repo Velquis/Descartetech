@@ -332,8 +332,8 @@ export const validateDisposal = async (req: Request, res: Response) => {
     );
     for (const material of MATERIALS) {
       await connection.execute(
-        `INSERT INTO ponto_material (fk_pontoColeta_cnpj, material, aceito, peso_kg)
-         VALUES (?, ?, 1, ?) ON DUPLICATE KEY UPDATE peso_kg = peso_kg + VALUES(peso_kg)`,
+        `INSERT INTO ponto_material_total (fk_pontoColeta_cnpj, material, peso_kg)
+         VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE peso_kg = peso_kg + VALUES(peso_kg)`,
         [user.sub, material, byMaterial[material]],
       );
     }

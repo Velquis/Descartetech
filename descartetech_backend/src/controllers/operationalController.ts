@@ -82,7 +82,7 @@ async function serializePoint(row: RowDataPacket) {
   const [collectionRows] = await pool.execute<RowDataPacket[]>(
     `SELECT r.placa, r.periodo, co.nome AS coopName, r.hora AS scheduledAt
      FROM retirada_agenda r JOIN cooperativa co ON co.cnpj = r.fk_cooperativa_cnpj
-     WHERE r.fk_pontoColeta_cnpj = ? AND r.status IN ('Agendada', 'Confirmada')
+     WHERE r.fk_pontoColeta_cnpj = ? AND r.status IN ('Agendada', 'Confirmada') AND r.placa IS NOT NULL AND r.periodo IS NOT NULL
      ORDER BY r.hora DESC LIMIT 1`,
     [row.cnpj],
   );
@@ -529,7 +529,11 @@ export const createCollection = async (req: Request, res: Response) => {
     }
     const point = await pointById(pointId);
     if (!point) return res.status(404).json({ ok: false, message: 'Ecoponto não encontrado.' });
-    const now = new Date();
+    const [activeCollection] = await pool.execute<RowDataPacket[]>(
+      "SELECT id FROM retirada_agenda WHERE fk_pontoColeta_cnpj = ? AND status IN ('Agendada', 'Confirmada') LIMIT 1",
+      [point.cnpj],
+    );
+    if (activeCollection.length) return res.status(409).json({ ok: false, message: 'Este ecoponto já possui uma coleta agendada.' });
     const time = period === 'morning' ? '09:00:00' : '14:00:00';
     await pool.execute(
       `INSERT INTO retirada_agenda (validade, data, hora, status, fk_pontoColeta_cnpj, fk_cooperativa_cnpj, placa, periodo)

@@ -27,7 +27,7 @@ export const authMiddleware = (
       });
     }
 
-    const partes = authHeader.match(/^Bearer\\s+(.+)$/i);
+    const partes = authHeader.match(/^Bearer\s+(.+)$/i);
 
     if (!partes) {
       return res.status(401).json({

@@ -52,7 +52,7 @@ create table cooperativa(
 	cnpj char(14) not null,
 	nome varchar(100) not null,
 	email varchar(100) not null,
-    senha varchar(20) not null,
+    senha char(8) not null,
     total_retirado float,
 	
 	cidade varchar(100) not null,

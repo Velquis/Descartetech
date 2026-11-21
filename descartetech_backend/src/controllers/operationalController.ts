@@ -269,7 +269,7 @@ export const createDisposal = async (req: Request, res: Response) => {
     const accepted = materialRows.filter((m) => Number(m.aceito) === 1).map((m) => String(m.material).toLowerCase());
     const restricted = materialRows.filter((m) => Number(m.aceito) === 0).map((m) => String(m.material).toLowerCase());
     const acceptsAll = accepted.some((m) => m.includes('todos'));
-    const allowed = items.every((label) => {
+    const allowed = items.every((label: string) => {
       const keywords = EQUIPMENT[label]?.keywords || [];
       const rejected = restricted.some((m) => keywords.some((k) => m.includes(k)));
       const included = acceptsAll || accepted.some((m) => keywords.some((k) => m.includes(k)));

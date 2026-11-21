@@ -1,62 +1,69 @@
 create database descartetech;
-use descartech;
+use descartetech;
 
 create table cliente(
-	cpf char(11) primary key,
+	id int primary key,
     nome varchar(100) not null,
-    idade varchar(3) not null,
     email varchar(100) not null,
-    senha varchar(20) not null,
-    telefone char(11) not null, 
-    descarte_diario varchar(100) not null,
+    telefone char(11) not null,
+    senha char(8) not null,
+    descarte_diario varchar(100),
     
-    -- Endereço
     cidade varchar(100) not null,
     uf char(2) not null,
     bairro varchar(100) not null,
     numero varchar(5) not null,
+    rua varchar (100) not null,
     complemento varchar(100),
-    cep char(8) not null
+    cep char(8) not null,
+    
+    foto_url varchar(500)
 );
 
 create table ponto_coleta(
-	cnpj char(14) primary key,
+	id int primary key,
+	cnpj char(14) not null,
 	nome varchar(100) not null,
 	email varchar(100) not null,
-    senha varchar(20) not null,
     telefone char(11) not null,
-    capacidade_total float not null,
-    capacidade_restante float not null,
+    senha char(8) not null,
+    capacidade_total float,
+    capacidade_restante float,
     
     -- horário de funcionamento
-    hora_abre time not null,
-    hora_fecha time not null,
-    dia_aberto date not null,
+    hora_abre time,
+    hora_fecha time,
+    dia_aberto date,
     
-    -- Endereço
-    cidade varchar(100) not null,
+    
+	cidade varchar(100) not null,
     uf char(2) not null,
     bairro varchar(100) not null,
     numero varchar(5) not null,
+    rua varchar (100) not null,
     complemento varchar(100),
-    cep char(8)not null
+    cep char(8) not null,
+    
+    foto_url varchar(500)
 );
 
 create table cooperativa(
-	cnpj char(14) primary key,
+	id int primary key,
+	cnpj char(14) not null,
 	nome varchar(100) not null,
 	email varchar(100) not null,
     senha varchar(20) not null,
-    telefone char(11) not null,
-    total_retirado float not null,
+    total_retirado float,
 	
-	-- Endereço
-    cidade varchar(100) not null,
+	cidade varchar(100) not null,
     uf char(2) not null,
     bairro varchar(100) not null,
     numero varchar(5) not null,
+    rua varchar (100) not null,
     complemento varchar(100),
-    cep char(8) not null
+    cep char(8) not null,
+    
+    foto_url varchar(500)
 );
 
 
@@ -68,31 +75,30 @@ create table cupom(
 		'Validando', 'Válido', 'Inválido', 'Vencido'
     ) not null default 'Validando',
     
-    fk_cliente_cpf char(11) not null,
-    fk_pontoColeta_cnpj char(14) not null,
+    fk_cliente_id int not null,
+    fk_pontoColeta_id int not null,
     
     constraint fk_cupom_cliente
-        foreign key (fk_cliente_cpf) references cliente(cpf),
+        foreign key (fk_cliente_id) references cliente(id),
     constraint fk_cupom_ponto
-        foreign key (fk_pontoColeta_cnpj) references ponto_coleta(cnpj)
+        foreign key (fk_pontoColeta_id) references ponto_coleta(id)
 );
 
 create table retirada_agenda(
 	id int auto_increment primary key,
-	validade date not null,
     data date not null,
     hora datetime not null,
     status enum(
 		'Agendada', 'Confirmada', 'Concluída', 'Cancelada'
     ) not null default 'Agendada',
     
-    fk_pontoColeta_cnpj char(14) not null,
-    fk_cooperativa_cnpj char(14) not null,
+    fk_pontoColeta_id int not null,
+    fk_cooperativa_id int not null,
     
-    constraint fk_retiradaPontoColeta_cnpj
-		foreign key (fk_pontoColeta_cnpj) references ponto_coleta(cnpj),
-	constraint fk_retiradaCooperativa_cnpj
-		foreign key (fk_cooperativa_cnpj) references cooperativa(cnpj)
+    constraint fk_retiradaPontoColeta_id
+		foreign key (fk_pontoColeta_id) references ponto_coleta(id),
+	constraint fk_retiradaCooperativa_id
+		foreign key (fk_cooperativa_id) references cooperativa(id)
 );
 
 create table descarte(
@@ -102,11 +108,11 @@ create table descarte(
 		'Validando', 'Válido', 'Inválido'
     ) not null default 'Validando',
     
-    fk_cliente_cpf char(11) not null,
-    fk_pontoColeta_cnpj char(14) not null,
+    fk_cliente_id int not null,
+    fk_pontoColeta_id int not null,
     
-    constraint fk_descarteCliente_cpf
-		foreign key(fk_cliente_cpf) references cliente(cpf),
-	constraint fk_descartePontoColeta_cnpj
-		foreign key(fk_pontoColeta_cnpj) references ponto_coleta(cnpj)
+    constraint fk_descarteCliente_id
+		foreign key(fk_cliente_id) references cliente(id),
+	constraint fk_descartePontoColeta_id
+		foreign key(fk_pontoColeta_id) references ponto_coleta(id)
 );

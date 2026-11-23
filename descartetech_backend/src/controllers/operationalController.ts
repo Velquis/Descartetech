@@ -38,6 +38,22 @@ function address(row: RowDataPacket) {
   return [row.rua, row.numero, row.bairro].filter(Boolean).join(', ');
 }
 
+function isPointOpen(point: RowDataPacket, now = new Date()): boolean | null {
+  if (!point.hora_abre || !point.hora_fecha) return null;
+  const open = String(point.hora_abre).slice(0, 5);
+  const close = String(point.hora_fecha).slice(0, 5);
+  const match = `${open} – ${close}`.match(/^(\\d{2}):(\\d{2})\\s*[–-]\\s*(\\d{2}):(\\d{2})$/);
+  if (!match) return null;
+  const [, oh, om, ch, cm] = match;
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now);
+  const part = (type: string) => Number(parts.find((x) => x.type === type)?.value || 0);
+  const current = part('hour') * 60 + part('minute');
+  const opening = Number(oh) * 60 + Number(om);
+  const closing = Number(ch) * 60 + Number(cm);
+  if (opening >= closing) return null;
+  return current >= opening && current < closing;
+}
+
 function hours(row: RowDataPacket) {
   if (!row.hora_abre || !row.hora_fecha) return '';
   return `${String(row.hora_abre).slice(0, 5)} – ${String(row.hora_fecha).slice(0, 5)}`;
@@ -267,6 +283,9 @@ export const createDisposal = async (req: Request, res: Response) => {
     if (weight <= 0) return res.status(400).json({ message: 'Os equipamentos selecionados são inválidos.' });
     const point = await pointById(pointId);
     if (!point) return res.status(404).json({ message: 'Ecoponto não encontrado.' });
+    if (isPointOpen(point) === false) {
+      return res.status(409).json({ message: `Este ecoponto está fechado. Horário de funcionamento: ${hours(point)}.` });
+    }
     const [materialRows] = await pool.execute<RowDataPacket[]>(
       'SELECT material, aceito FROM ponto_material WHERE fk_pontoColeta_cnpj = ?',
       [point.cnpj],

@@ -23,6 +23,7 @@ export default function PartnerManage({ point: p, onBack, onDeleted }: { point: 
   const top = useTopPad();
   const [editing, setEditing] = useState(p.items.length === 0); // primeiro acesso já abre para preencher
   const [hours, setHours] = useState(p.hours);
+  const [savedHours, setSavedHours] = useState(p.hours);
   const [capacity, setCapacity] = useState(String(p.capacityKg));
   const [items, setItems] = useState<string[]>(p.items);
   const [restricted, setRestricted] = useState<string[]>(p.restricted);
@@ -36,7 +37,7 @@ export default function PartnerManage({ point: p, onBack, onDeleted }: { point: 
   const [saved, setSaved] = useState(false);
 
   function startEdit() {
-    setHours(p.hours);
+    setHours(savedHours);
     setCapacity(String(p.capacityKg));
     setItems(p.items);
     setRestricted(p.restricted);
@@ -89,6 +90,7 @@ export default function PartnerManage({ point: p, onBack, onDeleted }: { point: 
     const r = await savePointSettings(p.id, { hours, capacityKg: cap, items, restricted, offer });
     setSaving(false);
     if (r.ok) {
+      setSavedHours(hours.trim());
       setEditing(false);
       setSaved(true);
     } else setError(r.message);
@@ -130,7 +132,7 @@ export default function PartnerManage({ point: p, onBack, onDeleted }: { point: 
               <Text style={s.label}>Ecoponto</Text>
               <Text style={{ fontFamily: F.bold, fontSize: 15, color: C.SLATE, marginTop: 6 }}>{p.name}</Text>
               {!!p.address && <Text style={{ fontFamily: F.reg, fontSize: 12, color: C.MUTED, marginTop: 2 }}>{p.address} · {p.city}</Text>}
-              <Text style={{ fontFamily: F.semi, fontSize: 13, color: C.SLATE, marginTop: 10 }}>{p.hours || 'Horário não informado'}</Text>
+              <Text style={{ fontFamily: F.semi, fontSize: 13, color: C.SLATE, marginTop: 10 }}>{savedHours || 'Horário não informado'}</Text>
             </View>
 
             <View style={s.card}>
@@ -189,7 +191,8 @@ export default function PartnerManage({ point: p, onBack, onDeleted }: { point: 
               {!!p.address && <Text style={{ fontFamily: F.reg, fontSize: 12, color: C.MUTED, marginTop: 2 }}>{p.address} · {p.city}</Text>}
               <View style={{ marginTop: 12, gap: 6 }}>
                 <Text style={s.fieldLabel}>Horário de funcionamento</Text>
-                <Field label="Ex.: Seg–Sex 8h–18h · Sáb 8h–13h" value={hours} onChangeText={setHours} autoCapitalize="sentences" />
+                <Field label="Ex.: 08:00 – 18:00" value={hours} onChangeText={setHours} autoCapitalize="none" />
+                <Text style={s.help}>Informe um único intervalo no formato 24 horas (abertura – fechamento).</Text>
               </View>
             </View>
 

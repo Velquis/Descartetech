@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { AntDesign, Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { Btn, Field, Logo, useTopPad } from '../components/ui';
 import { requestPasswordReset, signIn, signUp } from '../services/api';
@@ -93,16 +93,6 @@ export default function AuthScreen({ onLogin }: { onLogin: (user: AppUser, token
         res.token,
       );
     } else setMessage(res.message);
-  }
-
-  function googleLogin() {
-    setMessage('');
-    if (tab !== 'client' && onlyDigits(cnpj).length !== 14) {
-      setMode('signup');
-      setMessage('Informe o CNPJ antes de continuar com o Google.');
-      return;
-    }
-    setMessage('Login com Google será habilitado quando o back-end estiver pronto.');
   }
 
   const isForgot = mode === 'forgot';
@@ -212,11 +202,6 @@ export default function AuthScreen({ onLogin }: { onLogin: (user: AppUser, token
             <Pressable onPress={() => goTo('login')} hitSlop={8} style={{ alignItems: 'center', paddingVertical: 4 }}>
               <Text style={s.forgot}>← Voltar ao login</Text>
             </Pressable>
-          ) : (
-            <Pressable onPress={googleLogin} style={s.google}>
-              <AntDesign name="google" size={18} color="#4285F4" />
-              <Text style={s.googleTxt}>Entrar com Google</Text>
-            </Pressable>
           )}
         </View>
 
@@ -246,11 +231,6 @@ const s = StyleSheet.create({
   successTxt: { fontFamily: F.med, fontSize: 12, color: C.G_DARK, lineHeight: 18 },
   photoRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   photo: { width: 56, height: 56, borderRadius: 28 },
-  google: {
-    paddingVertical: 12, borderRadius: 12, backgroundColor: C.WHITE, borderWidth: 1.5, borderColor: C.BORDER,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-  },
-  googleTxt: { fontFamily: F.semi, fontSize: 14, color: C.SLATE },
   demo: { fontFamily: F.reg, fontSize: 11, color: C.MUTED, textAlign: 'center', lineHeight: 16 },
   footer: { fontFamily: F.reg, fontSize: 10, color: '#BDBDBD', textAlign: 'center' },
 });

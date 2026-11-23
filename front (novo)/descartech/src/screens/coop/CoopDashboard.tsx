@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -11,12 +11,27 @@ import { PickupAlert, Point } from '../../types';
 const fillColor = (f: number) => (f > 80 ? C.RED : f > 50 ? C.ORANGE : C.G);
 const PERIOD = { morning: 'Manhã (08h–12h)', afternoon: 'Tarde (13h–18h)' } as const;
 
+function getOperatingStatus(hours: string, now: Date): boolean | null {
+  const match = hours.match(/^(\\d{2}):(\\d{2})\\s*[–-]\\s*(\\d{2}):(\\d{2})$/);
+  if (!match) return null;
+  const [, openHour, openMinute, closeHour, closeMinute] = match;
+  const current = now.getHours() * 60 + now.getMinutes();
+  const opening = Number(openHour) * 60 + Number(openMinute);
+  const closing = Number(closeHour) * 60 + Number(closeMinute);
+  return current >= opening && current < closing;
+}
+
 export default function CoopDashboard({
   name, points, alerts, onDispatch, onLogout,
 }: {
   name?: string; points: Point[]; alerts: PickupAlert[]; onDispatch: (pointId: number) => void; onLogout: () => void;
 }) {
   const top = useTopPad();
+  const [currentTime, setCurrentTime] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(new Date()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
   // Indicadores calculados com os dados reais dos ecopontos.
   // "Disponíveis p/ coleta" = pontos com 50% ou mais de ocupação e sem retirada agendada.
   const summary = [
@@ -69,6 +84,10 @@ export default function CoopDashboard({
               <View style={{ flex: 1 }}>
                 <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.SLATE }}>{p.name}</Text>
                 <Text style={{ fontFamily: F.reg, fontSize: 12, color: C.MUTED }}>{p.address}{p.city ? ` · ${p.city}` : ''}</Text>
+                {(() => {
+                  const status = getOperatingStatus(p.hours, currentTime);
+                  return <Text style={{ fontFamily: F.semi, fontSize: 12, color: status === null ? C.MUTED : status ? C.G : C.RED, marginTop: 4 }}>{status === null ? 'Horário não informado' : status ? 'Aberto' : 'Fechado'}{p.hours ? ` · ${p.hours}` : ''}</Text>;
+                })()}
               </View>
               <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: p.fill > 80 ? C.RED_LT : p.fill > 50 ? C.AMBER_LT : C.G_LIGHT }}>
                 <Text style={{ fontFamily: F.bold, fontSize: 12, color: fillColor(p.fill) }}>{p.fill}% cheio</Text>

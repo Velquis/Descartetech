@@ -12,6 +12,10 @@ import ScannerScreen from './ScannerScreen';
 
 const PERIOD = { morning: 'Manhã (08h–12h)', afternoon: 'Tarde (13h–18h)' } as const;
 
+function formatKg(value: number): string {
+  return Number(value.toFixed(1)).toString().replace('.', ',');
+}
+
 function getOperatingStatus(hours: string, now: Date): boolean | null {
   const match = hours.match(/^(\d{2}):(\d{2})\s*[–-]\s*(\d{2}):(\d{2})$/);
   if (!match) return null;
@@ -47,7 +51,7 @@ export default function PartnerDashboard({ point: p, user, onLogout, onManage }:
 
   const metrics = [
     { label: 'Pessoas Atendidas', value: String(p.served), detail: 'descartes confirmados', color: C.G },
-    { label: 'Volume Coletado', value: `${p.usedKg} kg`, detail: `de ${p.capacityKg} kg de capacidade`, color: C.ORANGE },
+    { label: 'Volume Coletado', value: `${formatKg(p.usedKg)} kg`, detail: `de ${formatKg(p.capacityKg)} kg de capacidade`, color: C.ORANGE },
     { label: 'Cupons Disponíveis', value: String(remaining), detail: p.offer ? `de ${p.offer.quantity} disponibilizados` : 'configure na Gestão', color: C.SLATE_LT },
     { label: 'Cupons Utilizados', value: String(p.couponsUsed), detail: p.couponsIssued ? `${usedRate}% dos emitidos` : 'nenhum emitido ainda', color: C.G_DARK },
   ];
@@ -120,7 +124,7 @@ export default function PartnerDashboard({ point: p, user, onLogout, onManage }:
           <Text style={s.label}>Capacidade do Ecoponto</Text>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 8 }}>
             <Text style={{ fontFamily: F.xbold, fontSize: 28, color: C.SLATE }}>
-              {p.usedKg} kg <Text style={{ fontFamily: F.med, fontSize: 14, color: C.MUTED }}>de {p.capacityKg} kg</Text>
+              {formatKg(p.usedKg)} kg <Text style={{ fontFamily: F.med, fontSize: 14, color: C.MUTED }}>de {formatKg(p.capacityKg)} kg</Text>
             </Text>
             <Text style={{ fontFamily: F.bold, fontSize: 16, color: barColor }}>{pct}%</Text>
           </View>
@@ -130,7 +134,7 @@ export default function PartnerDashboard({ point: p, user, onLogout, onManage }:
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
             <Text style={s.tick}>0 kg</Text>
             <Text style={s.tick}>{Math.round(p.capacityKg / 2)} kg</Text>
-            <Text style={s.tick}>{p.capacityKg} kg</Text>
+            <Text style={s.tick}>{formatKg(p.capacityKg)} kg</Text>
           </View>
 
           {critical && !p.collection && (
@@ -175,14 +179,14 @@ export default function PartnerDashboard({ point: p, user, onLogout, onManage }:
               <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.SLATE }}>Distribuição de Materiais</Text>
               <Text style={{ fontFamily: F.reg, fontSize: 12, color: C.MUTED, marginTop: 2 }}>Volume por categoria (teto de {p.capacityKg} kg)</Text>
             </View>
-            <Text style={{ fontFamily: F.bold, fontSize: 12, color: C.G }}>{p.usedKg} kg</Text>
+            <Text style={{ fontFamily: F.bold, fontSize: 12, color: C.G }}>{formatKg(p.usedKg)} kg</Text>
           </View>
           <View style={{ gap: 14 }}>
             {MATERIALS.map((m) => (
               <View key={m} style={{ gap: 6 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                   <Text style={{ fontFamily: F.med, fontSize: 12, color: C.SLATE }}>{m}</Text>
-                  <Text style={{ fontFamily: F.bold, fontSize: 12, color: C.SLATE }}>{p.materials[m]} kg</Text>
+                  <Text style={{ fontFamily: F.bold, fontSize: 12, color: C.SLATE }}>{formatKg(p.materials[m])} kg</Text>
                 </View>
                 <View style={{ height: 10, borderRadius: 5, backgroundColor: '#F1F3F4', overflow: 'hidden' }}>
                   <View style={{ height: '100%', width: `${Math.min(100, (p.materials[m] / p.capacityKg) * 100)}%`, borderRadius: 5, backgroundColor: MATERIAL_COLORS[m] }} />
@@ -203,7 +207,7 @@ export default function PartnerDashboard({ point: p, user, onLogout, onManage }:
               <Text style={{ fontFamily: F.bold, fontSize: 16, color: C.WHITE, marginTop: 4, lineHeight: 22 }}>
                 Você já evitou {co2} kg de CO₂ e atraiu {p.served} {p.served === 1 ? 'cliente sustentável' : 'clientes sustentáveis'}.
               </Text>
-              <Text style={{ fontFamily: F.reg, fontSize: 12, color: C.WHITE, opacity: 0.75, marginTop: 8 }}>Estimativa a partir de {p.lifetimeKg} kg coletados</Text>
+              <Text style={{ fontFamily: F.reg, fontSize: 12, color: C.WHITE, opacity: 0.75, marginTop: 8 }}>Estimativa a partir de {formatKg(p.lifetimeKg)} kg coletados</Text>
             </View>
           </View>
         </LinearGradient>

@@ -114,6 +114,9 @@ export async function signUp(p: {
 
   try {
     const { data } = await http.post('/auth/register', body);
+    if (data.token) {
+      setAuthToken(data.token);
+    }
     let user = data.user as AppUser;
     if (photoUri && p.role === 'client' && data.token) {
       try {

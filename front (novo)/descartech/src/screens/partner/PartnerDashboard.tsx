@@ -13,7 +13,7 @@ import ScannerScreen from './ScannerScreen';
 const PERIOD = { morning: 'Manhã (08h–12h)', afternoon: 'Tarde (13h–18h)' } as const;
 
 function getOperatingStatus(hours: string, now: Date): boolean | null {
-  const match = hours.match(/^(\\d{2}):(\\d{2})\\s*[–-]\\s*(\\d{2}):(\\d{2})$/);
+  const match = hours.match(/^(\d{2}):(\d{2})\s*[–-]\s*(\d{2}):(\d{2})$/);
   if (!match) return null;
   const [, openHour, openMinute, closeHour, closeMinute] = match;
   const current = now.getHours() * 60 + now.getMinutes();

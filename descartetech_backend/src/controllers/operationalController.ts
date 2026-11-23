@@ -181,7 +181,14 @@ export const updatePartnerPoint = async (req: Request, res: Response) => {
     const { hours: openingHours, capacityKg, items, restricted, offer } = req.body;
     const capacity = Number(capacityKg);
     if (!Number.isFinite(capacity) || capacity <= 0) return res.status(400).json({ message: 'Informe uma capacidade válida.' });
-    const match = String(openingHours || '').match(/^(\d{2}:\d{2})\s*[–-]\s*(\d{2}:\d{2})$/);
+    const match = String(openingHours || '').trim().match(/^(\d{2}):(\d{2})\s*[–-]\s*(\d{2}):(\d{2})$/);
+    if (!match) return res.status(400).json({ message: 'Informe o horário no formato 08:00 – 18:00.' });
+    const [, openHour, openMinute, closeHour, closeMinute] = match;
+    const openMinutes = Number(openHour) * 60 + Number(openMinute);
+    const closeMinutes = Number(closeHour) * 60 + Number(closeMinute);
+    if (Number(openHour) > 23 || Number(closeHour) > 23 || Number(openMinute) > 59 || Number(closeMinute) > 59 || openMinutes >= closeMinutes) {
+      return res.status(400).json({ message: 'Informe um intervalo válido: abertura antes do fechamento, no formato 08:00 – 18:00.' });
+    }
     if (!Array.isArray(items) || !Array.isArray(restricted)) return res.status(400).json({ message: 'Informe os materiais aceitos e restritos.' });
     if (offer && (
       !Number.isInteger(Number(offer.discount)) || Number(offer.discount) < 1 || Number(offer.discount) > 100 ||
@@ -203,15 +210,13 @@ export const updatePartnerPoint = async (req: Request, res: Response) => {
       await connection.rollback();
       return res.status(400).json({ message: `A capacidade não pode ser menor que o volume atual (${used} kg).` });
     }
-    const open = match?.[1] ?? null;
-    const close = match?.[2] ?? null;
+    const open = `${openHour}:${openMinute}`;
+    const close = `${closeHour}:${closeMinute}`;
     await connection.execute(
       'UPDATE ponto_coleta SET capacidade_total = ?, capacidade_restante = ? WHERE cnpj = ?',
       [capacity, capacity - used, user.sub],
     );
-    if (open && close) {
-      await connection.execute('UPDATE ponto_coleta SET hora_abre = ?, hora_fecha = ? WHERE cnpj = ?', [open, close, user.sub]);
-    }
+    await connection.execute('UPDATE ponto_coleta SET hora_abre = ?, hora_fecha = ? WHERE cnpj = ?', [open, close, user.sub]);
     await connection.execute('UPDATE ponto_material SET aceito = 0 WHERE fk_pontoColeta_cnpj = ?', [user.sub]);
     for (const material of [...items.map((x: string) => ({ name: x, accepted: 1 })), ...restricted.map((x: string) => ({ name: x, accepted: 0 }))]) {
       const name = String(material.name).trim().slice(0, 100);

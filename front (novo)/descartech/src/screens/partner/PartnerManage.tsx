@@ -11,6 +11,10 @@ import { MATERIAL_SUGGESTIONS } from '../../utils/materials';
 
 const same = (a: string, b: string) => normalize(a) === normalize(b);
 const digits = (t: string) => t.replace(/\D/g, '');
+const splitHours = (value: string) => {
+  const match = value.match(/^(\d{2}:\d{2})\s*[–-]\s*(\d{2}:\d{2})$/);
+  return match ? { opening: match[1], closing: match[2] } : { opening: '', closing: '' };
+};
 
 /**
  * Gestão do ecoponto. Abre só para leitura; "Editar" libera os campos e "Salvar" grava.
@@ -22,7 +26,8 @@ const digits = (t: string) => t.replace(/\D/g, '');
 export default function PartnerManage({ point: p, onBack, onDeleted }: { point: Point; onBack: () => void; onDeleted: () => void }) {
   const top = useTopPad();
   const [editing, setEditing] = useState(p.items.length === 0); // primeiro acesso já abre para preencher
-  const [hours, setHours] = useState(p.hours);
+  const [openingTime, setOpeningTime] = useState(splitHours(p.hours).opening);
+  const [closingTime, setClosingTime] = useState(splitHours(p.hours).closing);
   const [savedHours, setSavedHours] = useState(p.hours);
   const [capacity, setCapacity] = useState(String(p.capacityKg));
   const [items, setItems] = useState<string[]>(p.items);
@@ -37,7 +42,9 @@ export default function PartnerManage({ point: p, onBack, onDeleted }: { point: 
   const [saved, setSaved] = useState(false);
 
   function startEdit() {
-    setHours(savedHours);
+    const savedTime = splitHours(savedHours);
+    setOpeningTime(savedTime.opening);
+    setClosingTime(savedTime.closing);
     setCapacity(String(p.capacityKg));
     setItems(p.items);
     setRestricted(p.restricted);
@@ -85,6 +92,12 @@ export default function PartnerManage({ point: p, onBack, onDeleted }: { point: 
       if (!v || v < 1) return setError('Informe a validade do cupom em dias.');
       offer = { discount: d, category: category.trim() || 'Compras em geral', code: code.trim().toUpperCase(), validityDays: v, quantity: qty };
     }
+
+    const hours = `${openingTime.trim()} – ${closingTime.trim()}`;
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(openingTime.trim()) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(closingTime.trim())) {
+      return setError('Informe os horários de abertura e fechamento no formato HH:MM.');
+    }
+    if (openingTime.trim() >= closingTime.trim()) return setError('O horário de fechamento deve ser depois da abertura.');
 
     setSaving(true);
     const r = await savePointSettings(p.id, { hours, capacityKg: cap, items, restricted, offer });
@@ -191,8 +204,9 @@ export default function PartnerManage({ point: p, onBack, onDeleted }: { point: 
               {!!p.address && <Text style={{ fontFamily: F.reg, fontSize: 12, color: C.MUTED, marginTop: 2 }}>{p.address} · {p.city}</Text>}
               <View style={{ marginTop: 12, gap: 6 }}>
                 <Text style={s.fieldLabel}>Horário de funcionamento</Text>
-                <Field label="Ex.: 08:00 – 18:00" value={hours} onChangeText={setHours} autoCapitalize="none" />
-                <Text style={s.help}>Informe um único intervalo no formato 24 horas (abertura – fechamento).</Text>
+                <Field label="Horário de abertura (ex.: 08:00)" value={openingTime} onChangeText={setOpeningTime} autoCapitalize="none" />
+                <Field label="Horário de fechamento (ex.: 18:00)" value={closingTime} onChangeText={setClosingTime} autoCapitalize="none" />
+                <Text style={s.help}>Use o formato 24 horas (HH:MM) em cada campo.</Text>
               </View>
             </View>
 

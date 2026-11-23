@@ -81,7 +81,7 @@ export default function PartnerDashboard({ point: p, user, onLogout, onManage }:
             <Text style={{ fontFamily: F.bold, fontSize: 10, color: C.G_DARK }}>Parceiro Verde DescarTech</Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#69F0AE' }} />
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: operatingStatus === null ? C.MUTED : operatingStatus ? '#69F0AE' : C.RED }} />
             <Text style={{ fontFamily: F.med, fontSize: 12, color: C.WHITE }}>
               {operatingStatus === null ? 'Horário não informado' : operatingStatus ? 'Aberto' : 'Fechado'}
             </Text>

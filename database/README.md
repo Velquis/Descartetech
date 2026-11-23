@@ -12,7 +12,7 @@ As migrações são incrementais. Não importe novamente o dump original sobre u
 
 ## Backend
 
-Dentro de `descartetech_backend`:
+Dentro de `backend`:
 
 1. Copie `.env.example` para `.env`.
 2. Confira host, porta, usuário e senha do MySQL.
@@ -23,14 +23,14 @@ O servidor só inicia depois de confirmar a conexão com o banco. A API fica em 
 
 ## Frontend novo
 
-Dentro de `front (novo)/descartech`:
+Dentro de `frontend`:
 
 1. Copie `.env.example` para `.env`.
 2. No computador que executa o backend, mantenha `EXPO_PUBLIC_API_URL=http://localhost:3000/api`.
 3. Em um celular físico, use o IPv4 local do computador no lugar de `localhost`.
 4. Execute `npm install` e `npx expo start --clear`.
 
-O frontend anterior permanece na pasta `descartech`.
+A versão anterior do frontend foi removida; `frontend/` é a versão oficial.
 
 ## Autenticação e perfil
 

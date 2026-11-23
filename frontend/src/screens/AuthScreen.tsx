@@ -198,7 +198,7 @@ export default function AuthScreen({ onLogin }: { onLogin: (user: AppUser, token
             disabled={pending}
           />
 
-          {isForgot ? (
+          {isForgot && (
             <Pressable onPress={() => goTo('login')} hitSlop={8} style={{ alignItems: 'center', paddingVertical: 4 }}>
               <Text style={s.forgot}>← Voltar ao login</Text>
             </Pressable>

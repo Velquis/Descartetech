@@ -144,3 +144,41 @@ export const updateMe = async (req: Request, res: Response) => {
     return res.status(500).json({ message: 'Não foi possível atualizar o perfil.' });
   }
 };
+
+export const deleteMe = async (req: Request, res: Response) => {
+  const connection = await pool.getConnection();
+  try {
+    const identity = getIdentity(req);
+    if (!identity) return res.status(401).json({ message: 'Sessão inválida.' });
+
+    await connection.beginTransaction();
+
+    if (identity.role === 'client') {
+      await connection.execute('DELETE FROM descarte_solicitacao WHERE fk_cliente_id = ?', [identity.id]);
+      await connection.execute('DELETE FROM descarte_registro WHERE fk_cliente_id = ?', [identity.id]);
+      await connection.execute('DELETE FROM cupom_app WHERE fk_cliente_id = ?', [identity.id]);
+    } else if (identity.role === 'partner') {
+      await connection.execute('DELETE FROM descarte_solicitacao WHERE fk_pontoColeta_cnpj = ?', [identity.id]);
+      await connection.execute('DELETE FROM descarte_registro WHERE fk_pontoColeta_cnpj = ?', [identity.id]);
+      await connection.execute('DELETE FROM cupom_app WHERE fk_pontoColeta_cnpj = ?', [identity.id]);
+      await connection.execute('DELETE FROM alerta_retirada WHERE fk_pontoColeta_cnpj = ?', [identity.id]);
+      await connection.execute('DELETE FROM retirada_agenda WHERE fk_pontoColeta_cnpj = ?', [identity.id]);
+    } else {
+      await connection.execute('DELETE FROM retirada_agenda WHERE fk_cooperativa_cnpj = ?', [identity.id]);
+    }
+
+    await connection.execute(
+      `DELETE FROM ${identity.config.table} WHERE ${identity.config.idColumn} = ?`,
+      [identity.id],
+    );
+
+    await connection.commit();
+    return res.status(200).json({ ok: true, message: 'Conta excluída com sucesso.' });
+  } catch (error) {
+    await connection.rollback();
+    console.error('Erro ao excluir conta:', error);
+    return res.status(500).json({ message: 'Não foi possível excluir a conta e seus dados relacionados.' });
+  } finally {
+    connection.release();
+  }
+};

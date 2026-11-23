@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -12,6 +12,16 @@ import ScannerScreen from './ScannerScreen';
 
 const PERIOD = { morning: 'Manhã (08h–12h)', afternoon: 'Tarde (13h–18h)' } as const;
 
+function getOperatingStatus(hours: string, now: Date): boolean | null {
+  const match = hours.match(/^(\\d{2}):(\\d{2})\\s*[–-]\\s*(\\d{2}):(\\d{2})$/);
+  if (!match) return null;
+  const [, openHour, openMinute, closeHour, closeMinute] = match;
+  const current = now.getHours() * 60 + now.getMinutes();
+  const opening = Number(openHour) * 60 + Number(openMinute);
+  const closing = Number(closeHour) * 60 + Number(closeMinute);
+  return current >= opening && current < closing;
+}
+
 /** Tela de Operação: tudo aqui vem do ecoponto cadastrado na Gestão e dos descartes dos clientes (ao vivo). */
 export default function PartnerDashboard({ point: p, user, onLogout, onManage }: { point: Point; user?: AppUser; onLogout: () => void; onManage: () => void }) {
   const top = useTopPad(4);
@@ -19,6 +29,14 @@ export default function PartnerDashboard({ point: p, user, onLogout, onManage }:
   const [sending, setSending] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState('');
+  const [currentTime, setCurrentTime] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(new Date()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const operatingStatus = getOperatingStatus(p.hours, currentTime);
 
   const pct = p.fill;
   const critical = pct >= 80;
@@ -64,7 +82,9 @@ export default function PartnerDashboard({ point: p, user, onLogout, onManage }:
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#69F0AE' }} />
-            <Text style={{ fontFamily: F.med, fontSize: 12, color: C.WHITE }}>Em funcionamento</Text>
+            <Text style={{ fontFamily: F.med, fontSize: 12, color: C.WHITE }}>
+              {operatingStatus === null ? 'Horário não informado' : operatingStatus ? 'Aberto' : 'Fechado'}
+            </Text>
           </View>
         </View>
         {!!p.address && <Text style={{ fontFamily: F.reg, fontSize: 12, color: C.WHITE, opacity: 0.7, marginTop: 8 }}>{p.address} · {p.city}</Text>}

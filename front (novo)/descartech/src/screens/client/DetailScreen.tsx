@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -7,9 +7,26 @@ import { C, F } from '../../theme';
 import { Point } from '../../types';
 import { EQUIPMENT, isEquipmentAccepted } from '../../utils/materials';
 
+function getOperatingStatus(hours: string, now: Date): boolean | null {
+  const match = hours.match(/^(\\d{2}):(\\d{2})\\s*[–-]\\s*(\\d{2}):(\\d{2})$/);
+  if (!match) return null;
+  const [, openHour, openMinute, closeHour, closeMinute] = match;
+  const current = now.getHours() * 60 + now.getMinutes();
+  const opening = Number(openHour) * 60 + Number(openMinute);
+  const closing = Number(closeHour) * 60 + Number(closeMinute);
+  return current >= opening && current < closing;
+}
+
 export default function DetailScreen({ point: p, onClose, onContinue }: { point: Point; onClose: () => void; onContinue: (items: string[]) => void }) {
   const top = useTopPad();
   const [selected, setSelected] = useState<string[]>([]);
+  const [currentTime, setCurrentTime] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(new Date()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+  const operatingStatus = getOperatingStatus(p.hours, currentTime);
+  const closed = operatingStatus === false;
   const toggle = (label: string) => setSelected((cur) => (cur.includes(label) ? cur.filter((x) => x !== label) : [...cur, label]));
   const full = p.fill >= 100;
   const freeKg = Math.max(0, Math.round((p.capacityKg - p.usedKg) * 10) / 10);
@@ -42,6 +59,7 @@ export default function DetailScreen({ point: p, onClose, onContinue }: { point:
       </View>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 20, gap: 16 }}>
+        {closed && <View style={s.full}><Ionicons name="time-outline" size={18} color={C.RED} /><Text style={{ flex: 1, fontFamily: F.med, fontSize: 12, color: C.RED }}>Este ecoponto está fechado no momento. Você poderá gerar o QR Code durante o horário de funcionamento.</Text></View>}
         <View style={s.hours}>
           <View style={s.hoursIcon}>
             <Ionicons name="time-outline" size={18} color={C.G} />
@@ -49,6 +67,7 @@ export default function DetailScreen({ point: p, onClose, onContinue }: { point:
           <View style={{ flex: 1 }}>
             <Text style={s.label}>Horário</Text>
             <Text style={{ fontFamily: F.semi, fontSize: 14, color: C.SLATE }}>{p.hours || 'Não informado pelo parceiro'}</Text>
+            <Text style={{ fontFamily: F.bold, fontSize: 12, color: operatingStatus === null ? C.MUTED : closed ? C.RED : C.G, marginTop: 4 }}>{operatingStatus === null ? 'Horário não informado' : closed ? 'Fechado' : 'Aberto'}</Text>
           </View>
         </View>
 
@@ -135,9 +154,9 @@ export default function DetailScreen({ point: p, onClose, onContinue }: { point:
 
       <View style={{ paddingHorizontal: 20, paddingVertical: 20 }}>
         <Btn
-          label={full ? 'Ecoponto sem capacidade' : chosen.length ? 'Descartar Aqui →' : 'Selecione o equipamento'}
+          label={closed ? 'Ecoponto fechado' : full ? 'Ecoponto sem capacidade' : chosen.length ? 'Descartar Aqui →' : 'Selecione o equipamento'}
           onPress={() => onContinue(chosen)}
-          disabled={full || chosen.length === 0}
+          disabled={closed || full || chosen.length === 0}
         />
       </View>
     </View>

@@ -42,7 +42,7 @@ function isPointOpen(point: RowDataPacket, now = new Date()): boolean | null {
   if (!point.hora_abre || !point.hora_fecha) return null;
   const open = String(point.hora_abre).slice(0, 5);
   const close = String(point.hora_fecha).slice(0, 5);
-  const match = `${open} – ${close}`.match(/^(\\d{2}):(\\d{2})\\s*[–-]\\s*(\\d{2}):(\\d{2})$/);
+  const match = `${open} – ${close}`.match(/^(\d{2}):(\d{2})\s*[–-]\s*(\d{2}):(\d{2})$/);
   if (!match) return null;
   const [, oh, om, ch, cm] = match;
   const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now);

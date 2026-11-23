@@ -9,6 +9,10 @@ import { C, F } from '../../theme';
 import { PickupAlert, Point } from '../../types';
 
 const fillColor = (f: number) => (f > 80 ? C.RED : f > 50 ? C.ORANGE : C.G);
+
+function formatKg(value: number): string {
+  return Number(value.toFixed(1)).toString().replace('.', ',');
+}
 const PERIOD = { morning: 'Manhã (08h–12h)', afternoon: 'Tarde (13h–18h)' } as const;
 
 function getOperatingStatus(hours: string, now: Date): boolean | null {
@@ -96,7 +100,7 @@ export default function CoopDashboard({
             <View style={{ height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: C.GRAY_LT, marginBottom: 6 }}>
               <View style={{ height: '100%', width: `${p.fill}%`, borderRadius: 4, backgroundColor: fillColor(p.fill) }} />
             </View>
-            <Text style={{ fontFamily: F.med, fontSize: 12, color: C.MUTED, marginBottom: 12 }}>{p.usedKg} kg de {p.capacityKg} kg</Text>
+            <Text style={{ fontFamily: F.med, fontSize: 12, color: C.MUTED, marginBottom: 12 }}>{formatKg(p.usedKg)} kg de {formatKg(p.capacityKg)} kg</Text>
 
             {p.collection ? (
               <View style={{ gap: 10 }}>

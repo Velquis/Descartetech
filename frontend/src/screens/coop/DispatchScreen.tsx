@@ -14,6 +14,10 @@ const PERIODS = [
 
 const PLATE_RE = /^[A-Z]{3}\d[A-Z0-9]\d{2}$/;
 
+function formatKg(value: number): string {
+  return Number(Number(value || 0).toFixed(1)).toString().replace('.', ',');
+}
+
 /** `point` vem ao vivo: se o parceiro ou um cliente alterar o ponto, o lote muda aqui na hora. */
 export default function DispatchScreen({ point: p, coopName, onBack }: { point: Point; coopName: string; onBack: () => void }) {
   const top = useTopPad();
@@ -53,7 +57,7 @@ export default function DispatchScreen({ point: p, coopName, onBack }: { point: 
           <View style={{ height: 1, backgroundColor: C.BORDER, marginVertical: 4 }} />
           <Row k="Veículo (placa)" v={plate} />
           <Row k="Período" v={`${periodInfo.label} (${periodInfo.sub})`} />
-          <Row k="Peso estimado" v={`${p.usedKg} kg`} />
+          <Row k="Peso estimado" v={`${formatKg(p.usedKg)} kg`} />
         </View>
         <Btn label="Voltar ao Painel" onPress={onBack} />
       </View>
@@ -77,7 +81,7 @@ export default function DispatchScreen({ point: p, coopName, onBack }: { point: 
             <View style={{ height: '100%', width: `${p.fill}%`, backgroundColor: barColor, borderRadius: 4 }} />
           </View>
           <Text style={{ fontFamily: F.semi, fontSize: 12, color: barColor, marginTop: 4 }}>
-            {p.usedKg} kg de {p.capacityKg} kg ({p.fill}% da capacidade){p.fill > 80 ? ' — Coleta urgente' : ''}
+            {formatKg(p.usedKg)} kg de {formatKg(p.capacityKg)} kg ({p.fill}% da capacidade){p.fill > 80 ? ' — Coleta urgente' : ''}
           </Text>
         </View>
 
@@ -85,11 +89,11 @@ export default function DispatchScreen({ point: p, coopName, onBack }: { point: 
           <Text style={[s.label, { marginBottom: 12 }]}>Detalhes do Lote</Text>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
             <Text style={{ fontFamily: F.med, fontSize: 14, color: C.SLATE }}>Peso estimado</Text>
-            <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.SLATE }}>{p.usedKg} kg</Text>
+            <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.SLATE }}>{formatKg(p.usedKg)} kg</Text>
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
             <Text style={{ fontFamily: F.med, fontSize: 14, color: C.SLATE }}>Capacidade do ponto</Text>
-            <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.SLATE }}>{p.capacityKg} kg</Text>
+            <Text style={{ fontFamily: F.bold, fontSize: 14, color: C.SLATE }}>{formatKg(p.capacityKg)} kg</Text>
           </View>
           {collected.length === 0 && (
             <Text style={{ fontFamily: F.reg, fontSize: 12, color: C.MUTED, borderTopWidth: 1, borderTopColor: C.BORDER, paddingTop: 10 }}>
@@ -102,7 +106,7 @@ export default function DispatchScreen({ point: p, coopName, onBack }: { point: 
                 <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: MATERIAL_COLORS[m] }} />
                 <Text style={{ fontFamily: F.reg, fontSize: 14, color: C.MUTED }}>{m}</Text>
               </View>
-              <Text style={{ fontFamily: F.semi, fontSize: 14, color: C.SLATE }}>{p.materials[m]} kg</Text>
+              <Text style={{ fontFamily: F.semi, fontSize: 14, color: C.SLATE }}>{formatKg(p.materials[m])} kg</Text>
             </View>
           ))}
           {!!p.items.length && (

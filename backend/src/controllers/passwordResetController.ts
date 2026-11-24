@@ -12,8 +12,6 @@ const ROLE_TABLE: Record<Role, { table: string; idColumn: string }> = {
   partner: { table: 'ponto_coleta', idColumn: 'cnpj' },
 };
 
-const RESET_TTL_MINUTES = 15;
-
 function isRole(value: unknown): value is Role {
   return value === 'client' || value === 'coop' || value === 'partner';
 }
@@ -94,15 +92,13 @@ export const requestPasswordReset = async (req: Request, res: Response) => {
     const accountId = String(accounts[0].id);
     const token = randomBytes(32).toString('hex');
     const tokenHash = hashToken(token);
-    const expiresAt = new Date(Date.now() + RESET_TTL_MINUTES * 60 * 1000);
-
     await pool.execute(
       'DELETE FROM password_reset_tokens WHERE role = ? AND account_id = ?',
       [role, accountId],
     );
     await pool.execute(
-      'INSERT INTO password_reset_tokens (token_hash, role, account_id, expires_at) VALUES (?, ?, ?, ?)',
-      [tokenHash, role, accountId, expiresAt],
+      'INSERT INTO password_reset_tokens (token_hash, role, account_id, expires_at) VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL 15 MINUTE))',
+      [tokenHash, role, accountId],
     );
 
     try {

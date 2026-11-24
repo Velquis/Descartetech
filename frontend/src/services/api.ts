@@ -3,8 +3,10 @@ import { Address, AppUser, Disposal, PickupAlert, Point, PointSettings, Role, Wa
 import { geocodeCity } from './geocode';
 import * as store from './store';
 
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL;
-const MOCK = !BASE_URL;
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL?.trim();
+// O modo de demonstração só deve ser ativado quando solicitado explicitamente.
+// Sem URL da API, o app não deve exibir ecopontos fictícios como se viessem do banco.
+const MOCK = process.env.EXPO_PUBLIC_USE_MOCK === 'true';
 
 export const http = axios.create({ baseURL: BASE_URL, timeout: 10000 });
 

@@ -21,8 +21,8 @@ type PasswordResetLink = { token: string; role: Role; email?: string };
 function parsePasswordResetLink(url: string): PasswordResetLink | null {
   try {
     const parsed = new URL(url);
-    const isResetPath = parsed.hostname === 'reset-password'
-      || parsed.pathname.replace(/^\\//, '') === 'reset-password';
+    const path = parsed.pathname.startsWith('/') ? parsed.pathname.slice(1) : parsed.pathname;
+    const isResetPath = parsed.hostname === 'reset-password' || path === 'reset-password';
     const token = parsed.searchParams.get('token');
     const role = parsed.searchParams.get('role');
     const email = parsed.searchParams.get('email') || undefined;
@@ -131,10 +131,13 @@ export default function App() {
           />
         ) : !user ? (
           <AuthScreen onLogin={handleLogin} />
-        ) : null}
-        {user?.role === 'client' && <ClientApp user={user} onLogout={handleLogout} onUserChange={handleUserChange} />}
-        {user?.role === 'coop' && <CoopApp user={user} onLogout={handleLogout} />}
-        {user?.role === 'partner' && <PartnerApp user={user} onLogout={handleLogout} />}
+        ) : user.role === 'client' ? (
+          <ClientApp user={user} onLogout={handleLogout} onUserChange={handleUserChange} />
+        ) : user.role === 'coop' ? (
+          <CoopApp user={user} onLogout={handleLogout} />
+        ) : (
+          <PartnerApp user={user} onLogout={handleLogout} />
+        )}
       </View>
     </SafeAreaProvider>
   );

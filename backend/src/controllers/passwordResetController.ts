@@ -77,7 +77,7 @@ export const requestPasswordReset = async (req: Request, res: Response) => {
     }
 
     const email = String(rawEmail).trim().toLowerCase();
-    if (!/^\\S+@\\S+\\.\\S+$/.test(email)) {
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
       return res.status(400).json({ message: 'Informe um e-mail válido.' });
     }
 
@@ -133,7 +133,7 @@ export const resetPassword = async (req: Request, res: Response) => {
     return res.status(400).json({ message: 'Link de recuperação inválido.' });
   }
 
-  if (password.length < 8 || !/[A-Z]/.test(password) || !/\\d/.test(password)) {
+  if (password.length < 8 || !/[A-Z]/.test(password) || !/\d/.test(password)) {
     return res.status(400).json({
       message: 'A senha deve ter no mínimo 8 caracteres, uma letra maiúscula e um número.',
     });

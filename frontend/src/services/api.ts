@@ -145,6 +145,19 @@ export async function requestPasswordReset(p: { email: string; role: Role }): Pr
   }
 }
 
+export async function resetPassword(p: { token: string; role: Role; password: string }): Promise<Ok | Fail> {
+  if (MOCK) {
+    await wait();
+    return { ok: true };
+  }
+  try {
+    await http.post('/auth/reset-password', p);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, message: errMsg(e, 'Não foi possível redefinir a senha. Solicite um novo link.') };
+  }
+}
+
 export async function updateProfile(
   current: AppUser,
   changes: { email: string; phone: string; address: Address; photoUri?: string },

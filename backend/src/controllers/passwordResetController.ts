@@ -21,9 +21,14 @@ function hashToken(token: string) {
 }
 
 function resetLink(token: string, role: Role, email: string) {
-  const scheme = (process.env.APP_SCHEME || 'descartech').replace(/[^a-z0-9+.-]/gi, '');
+  const expoGoBase = process.env.EXPO_GO_URL?.trim().replace(/\/+$/, '');
+
+  if (!expoGoBase || !/^exp:\/\//i.test(expoGoBase)) {
+    throw new Error('Configure EXPO_GO_URL no .env do backend com o endereço exp:// do Expo Go.');
+  }
+
   const params = new URLSearchParams({ token, role, email });
-  return `${scheme}://reset-password?${params.toString()}`;
+  return `${expoGoBase}/reset-password?${params.toString()}`;
 }
 
 async function sendResetEmail(email: string, link: string) {
@@ -72,7 +77,7 @@ export const requestPasswordReset = async (req: Request, res: Response) => {
     }
 
     const email = String(rawEmail).trim().toLowerCase();
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
+    if (!/^\\S+@\\S+\\.\\S+$/.test(email)) {
       return res.status(400).json({ message: 'Informe um e-mail válido.' });
     }
 
@@ -128,7 +133,7 @@ export const resetPassword = async (req: Request, res: Response) => {
     return res.status(400).json({ message: 'Link de recuperação inválido.' });
   }
 
-  if (password.length < 8 || !/[A-Z]/.test(password) || !/\d/.test(password)) {
+  if (password.length < 8 || !/[A-Z]/.test(password) || !/\\d/.test(password)) {
     return res.status(400).json({
       message: 'A senha deve ter no mínimo 8 caracteres, uma letra maiúscula e um número.',
     });

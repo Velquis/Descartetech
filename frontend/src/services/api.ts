@@ -62,9 +62,8 @@ async function uploadProfilePhoto(photoUri: string): Promise<string> {
     type: mimeTypes[extension] || 'image/jpeg',
   } as any);
 
-  const { data } = await http.post('/auth/profile/photo', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
+  // Deixe o Axios definir o Content-Type com o boundary correto do FormData.
+  const { data } = await http.post('/auth/profile/photo', formData);
 
   const serverUrl = BASE_URL!.replace(/\/api\/?$/, '');
   return `${serverUrl}${data.photoUri}`;

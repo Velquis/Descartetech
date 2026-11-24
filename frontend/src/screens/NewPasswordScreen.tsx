@@ -73,7 +73,7 @@ export default function NewPasswordScreen({
         <Text style={s.subtitle}>
           {email
             ? `Defina uma nova senha de acesso para ${email}.`
-            : 'Sua nova senha deve ser diferente das senhas utilizadas anteriormente.'}
+            : 'Defina uma nova senha segura para sua conta.'}
         </Text>
 
         <View style={s.fieldGroup}>

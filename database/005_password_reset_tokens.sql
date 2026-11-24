@@ -9,4 +9,4 @@ CREATE TABLE password_reset_tokens (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_password_reset_account (role, account_id),
   INDEX idx_password_reset_expiration (expires_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+);

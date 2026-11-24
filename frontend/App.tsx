@@ -21,8 +21,12 @@ type PasswordResetLink = { token: string; role: Role; email?: string };
 function parsePasswordResetLink(url: string): PasswordResetLink | null {
   try {
     const parsed = new URL(url);
-    const path = parsed.pathname.startsWith('/') ? parsed.pathname.slice(1) : parsed.pathname;
-    const isResetPath = parsed.hostname === 'reset-password' || path === 'reset-password';
+    const path = parsed.pathname.replace(/\\/+$/, '');
+    const isResetPath =
+      parsed.hostname === 'reset-password' ||
+      path === '/reset-password' ||
+      path.endsWith('/--/reset-password');
+
     const token = parsed.searchParams.get('token');
     const role = parsed.searchParams.get('role');
     const email = parsed.searchParams.get('email') || undefined;

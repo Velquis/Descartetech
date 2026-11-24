@@ -7,7 +7,8 @@
 3. Execute `database/001_expand_password_columns.sql` para comportar os hashes bcrypt.
 4. Execute `database/002_add_street_to_account_tables.sql` para adicionar a rua e ampliar o número do endereço. A migração não apaga registros; os novos campos começam como NULL para contas antigas.
 5. Execute `database/003_operational_features.sql` para criar as tabelas operacionais do frontend novo. Ela adiciona estruturas de apoio para ecopontos, materiais, coordenadas, QR Codes, descartes, cupons e alertas, sem apagar as tabelas ou registros existentes.
-6. Execute `database/005_password_reset_tokens.sql` para criar a tabela de tokens temporários de recuperação de senha.
+6. Execute `database/004_allow_repeated_offer_coupon_codes.sql` para permitir códigos repetidos de cupons de ofertas.
+7. Execute `database/005_password_reset_tokens.sql` para criar a tabela de tokens temporários de recuperação de senha.
 
 As migrações são incrementais. Não importe novamente o dump original sobre um banco que já contém dados, pois o dump contém instruções de remoção e recriação de tabelas. Faça um backup antes de executar qualquer migração.
 

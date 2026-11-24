@@ -1,11 +1,16 @@
-
 import multer from 'multer';
 import path from 'path';
 import crypto from 'crypto';
+import fs from 'fs';
+
+const uploadDirectory = path.resolve(__dirname, '../../../upload/profiles');
+
+// Garante que a pasta exista antes de o Multer tentar gravar o arquivo.
+fs.mkdirSync(uploadDirectory, { recursive: true });
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
-    cb(null, path.resolve(__dirname, '../../../upload/profiles'));
+    cb(null, uploadDirectory);
   },
 
   filename: (_req, file, cb) => {

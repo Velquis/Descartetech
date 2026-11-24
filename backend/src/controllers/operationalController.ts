@@ -391,7 +391,7 @@ export const validateDisposal = async (req: Request, res: Response) => {
         [user.sub],
       );
       if (Number(issued[0].total) < Number(offer.quantidade)) {
-        const code = String(offer.codigo).toUpperCase().slice(0, 7) + String(randomInt(100, 1000));
+        const code = String(offer.codigo).trim().toUpperCase();
         await connection.execute(
           `INSERT INTO cupom_app (fk_cliente_id, fk_pontoColeta_cnpj, desconto, categoria, codigo, validade)
            VALUES (?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL ? DAY))`,

@@ -11,6 +11,7 @@ import { MATERIAL_SUGGESTIONS } from '../../utils/materials';
 
 const same = (a: string, b: string) => normalize(a) === normalize(b);
 const digits = (t: string) => t.replace(/\D/g, '');
+const formatKg = (value: number) => `${(Number.isFinite(value) ? Math.max(0, value) : 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} kg`;
 const splitHours = (value: string) => {
   const match = value.match(/^(\d{2}:\d{2})\s*[–-]\s*(\d{2}:\d{2})$/);
   return match ? { opening: match[1], closing: match[2] } : { opening: '', closing: '' };
@@ -150,8 +151,8 @@ export default function PartnerManage({ point: p, onBack, onDeleted }: { point: 
 
             <View style={s.card}>
               <Text style={s.label}>Capacidade</Text>
-              <Text style={{ fontFamily: F.xbold, fontSize: 24, color: C.SLATE, marginTop: 6 }}>{p.capacityKg} kg</Text>
-              <Text style={{ fontFamily: F.reg, fontSize: 12, color: C.MUTED, marginTop: 2 }}>Volume atual: {p.usedKg} kg ({p.fill}%)</Text>
+              <Text style={{ fontFamily: F.xbold, fontSize: 24, color: C.SLATE, marginTop: 6 }}>{formatKg(p.capacityKg)}</Text>
+              <Text style={{ fontFamily: F.reg, fontSize: 12, color: C.MUTED, marginTop: 2 }}>Volume atual: {formatKg(p.usedKg)} ({Math.min(100, Math.max(0, Number(p.fill) || 0))}%)</Text>
             </View>
 
             <View style={s.card}>
@@ -216,7 +217,7 @@ export default function PartnerManage({ point: p, onBack, onDeleted }: { point: 
               <View style={{ marginTop: 10, gap: 6 }}>
                 <Text style={s.fieldLabel}>Limite de material (kg)</Text>
                 <Field label="Ex.: 50" value={capacity} onChangeText={(t) => setCapacity(digits(t).slice(0, 6))} keyboardType="number-pad" />
-                <Text style={{ fontFamily: F.reg, fontSize: 12, color: C.MUTED }}>Volume atual: {p.usedKg} kg</Text>
+                <Text style={{ fontFamily: F.reg, fontSize: 12, color: C.MUTED }}>Volume atual: {formatKg(p.usedKg)}</Text>
               </View>
             </View>
 

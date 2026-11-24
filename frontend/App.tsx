@@ -41,7 +41,8 @@ export default function App() {
   const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold });
   const [user, setUser] = useState<AppUser | null>(null);
   const [token, setToken] = useState<string | undefined>();
-  const [ready, setReady] = useState(false);\n  const [passwordResetLink, setPasswordResetLink] = useState<PasswordResetLink | null>(null);
+  const [ready, setReady] = useState(false);
+  const [passwordResetLink, setPasswordResetLink] = useState<PasswordResetLink | null>(null);
 
   useEffect(() => {
     initStore().then(loadSession).then((s) => {
